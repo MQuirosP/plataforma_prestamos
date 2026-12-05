@@ -125,7 +125,6 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
     return res.json({
       token,
-      refreshToken: refreshRaw,
       user,
       subscription: activeSub
     });
@@ -291,7 +290,6 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
 
     return res.json({
       token: newAccessToken,
-      refreshToken: newRefreshRaw,
       user,
       subscription: activeSub
     });

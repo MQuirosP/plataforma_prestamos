@@ -221,19 +221,15 @@ export class LoanService {
 
   async refreshToken(): Promise<string> {
     try {
-      const fallbackRefreshToken = localStorage.getItem('auth_refresh_token');
       const res = await firstValueFrom(
-        this.http.post<{ token: string; refreshToken?: string; user: any; subscription: any }>(
+        this.http.post<{ token: string; user: any; subscription: any }>(
           `${this.apiUrl}/auth/refresh`,
-          fallbackRefreshToken ? { refreshToken: fallbackRefreshToken } : {},
+          {},
           { withCredentials: true }
         )
       );
       if (res && res.token) {
         localStorage.setItem('auth_token', res.token);
-        if (res.refreshToken) {
-          localStorage.setItem('auth_refresh_token', res.refreshToken);
-        }
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isExpired.set(res.subscription?.tipo === 'EXPIRED');
@@ -254,7 +250,7 @@ export class LoanService {
     this.error.set(null);
     try {
       const res = await firstValueFrom(
-        this.http.post<{ token: string; refreshToken?: string; user: any; subscription: any }>(
+        this.http.post<{ token: string; user: any; subscription: any }>(
           `${this.apiUrl}/auth/login`,
           { username, password },
           { withCredentials: true }
@@ -263,9 +259,6 @@ export class LoanService {
 
       if (res && res.token) {
         localStorage.setItem('auth_token', res.token);
-        if (res.refreshToken) {
-          localStorage.setItem('auth_refresh_token', res.refreshToken);
-        }
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isNewUser.set(false);
@@ -283,13 +276,12 @@ export class LoanService {
   }
 
   async logout(notifyBackend = true) {
-    const fallbackRefreshToken = localStorage.getItem('auth_refresh_token');
     if (notifyBackend) {
       try {
         await firstValueFrom(
           this.http.post<any>(
             `${this.apiUrl}/auth/logout`,
-            fallbackRefreshToken ? { refreshToken: fallbackRefreshToken } : {},
+            {},
             { withCredentials: true }
           )
         );
@@ -298,7 +290,6 @@ export class LoanService {
       }
     }
     localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_refresh_token');
     localStorage.removeItem('auth_user');
     this.currentUser.set(null);
     this.isLoggedIn.set(false);

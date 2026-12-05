@@ -139,29 +139,35 @@ describe('Health, 404, Auth & Kill-Switch', () => {
     expect(typeof res.body.error).toBe('string');
   });
 
-  it('POST /api/auth/login returns token, refreshToken, cookie and rotates on /api/auth/refresh', async () => {
+  it('POST /api/auth/login sets HttpOnly refresh_token cookie and rotates on /api/auth/refresh', async () => {
     const loginRes = await request(app)
       .post('/api/auth/login')
       .send({ username: 'lender1', password: 'Secret123!' });
     expect(loginRes.status).toBe(200);
     expect(typeof loginRes.body.token).toBe('string');
-    expect(typeof loginRes.body.refreshToken).toBe('string');
+    expect(loginRes.body.refreshToken).toBeUndefined();
     expect(loginRes.body.user.username).toBe('lender1');
-    expect(loginRes.headers['set-cookie']?.[0]).toContain('refresh_token=');
 
-    const firstRefreshToken = loginRes.body.refreshToken;
+    const rawSetCookie = loginRes.headers['set-cookie']?.[0];
+    expect(rawSetCookie).toContain('refresh_token=');
+    expect(rawSetCookie).toContain('HttpOnly');
+    const firstCookiePair = rawSetCookie!.split(';')[0];
+
     const refreshRes = await request(app)
       .post('/api/auth/refresh')
-      .send({ refreshToken: firstRefreshToken });
+      .set('Cookie', [firstCookiePair]);
     expect(refreshRes.status).toBe(200);
     expect(typeof refreshRes.body.token).toBe('string');
-    expect(typeof refreshRes.body.refreshToken).toBe('string');
-    expect(refreshRes.body.refreshToken).not.toBe(firstRefreshToken);
+    expect(refreshRes.body.refreshToken).toBeUndefined();
 
-    // Reusing rotated token must fail with 401
+    const rotatedCookiePair = refreshRes.headers['set-cookie']?.[0]?.split(';')[0];
+    expect(rotatedCookiePair).toBeDefined();
+    expect(rotatedCookiePair).not.toBe(firstCookiePair);
+
+    // Reusing rotated cookie must fail with 401
     const reuseRes = await request(app)
       .post('/api/auth/refresh')
-      .send({ refreshToken: firstRefreshToken });
+      .set('Cookie', [firstCookiePair]);
     expect(reuseRes.status).toBe(401);
   });
 
