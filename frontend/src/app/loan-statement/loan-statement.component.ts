@@ -150,6 +150,15 @@ import { ShareService } from '../services/share.service';
             </div>
           </div>
 
+          <!-- PENDING FINES BANNER (IF ANY) -->
+          <div *ngIf="loan.multasAcumuladas && loan.multasAcumuladas > 0"
+               class="bg-red-950/30 border border-semantic-red/40 p-3.5 rounded-xl flex items-center justify-between text-xs">
+            <span class="text-semantic-red font-bold uppercase font-mono">Mora Pendiente Acumulada</span>
+            <span class="text-semantic-red font-black text-sm">
+              + {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ loan.multasAcumuladas | number:'1.0-0' }}
+            </span>
+          </div>
+
           <!-- CONDONED FINE BANNER (IF ANY) -->
           <div *ngIf="loan.montoCondonado && loan.montoCondonado > 0" 
                class="bg-amber-950/40 border border-amber-500/40 p-3.5 rounded-xl flex items-center justify-between text-xs">
@@ -308,9 +317,9 @@ import { ShareService } from '../services/share.service';
                 </span>
               </div>
               <div class="bg-industrial-surface border border-industrial-border p-2 rounded-xl text-center">
-                <span class="text-industrial-muted font-mono text-[8px] uppercase block">Moras</span>
+                <span class="text-industrial-muted font-mono text-[8px] uppercase block">Mora Pendiente</span>
                 <span class="text-rose-400 font-black text-xs block mt-1">
-                  {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ getMorasPagadas() | number:'1.0-0' }}
+                  {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (loan.multasAcumuladas || 0) | number:'1.0-0' }}
                 </span>
               </div>
             </div>
