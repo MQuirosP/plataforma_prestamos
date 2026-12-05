@@ -1515,6 +1515,11 @@ async shareCustomMessage(tenant: Tenant, event: Event) {
   }
 
   logout() {
-    this.loanService.logout();
+    this.confirmModalConfig.set({
+      title: 'Cerrar Sesión',
+      message: '¿Estás seguro que deseas cerrar sesión?',
+      danger: false,
+      action: () => this.loanService.logout()
+    });
   }
 }
