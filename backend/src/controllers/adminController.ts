@@ -6,8 +6,9 @@ import * as jwt from 'jsonwebtoken';
 import { Role, PlanSaaS } from '@prisma/client';
 import { logger } from '../services/logger';
 import { sanitizeString, sanitizeUsername, sanitizePhone, isValidEmail } from '../services/validation';
+import { env } from '../core/env';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_key_change_me';
+const JWT_SECRET = env.JWT_SECRET;
 
 // Función auxiliar para registrar logs de auditoría
 async function logAudit(tipoEvento: string, descripcion: string, req: AuthenticatedRequest, targetUserId?: string) {
@@ -88,13 +89,13 @@ export async function createTenant(req: AuthenticatedRequest, res: Response, nex
     const hash = await bcrypt.hash(password, 10);
     
     // Consultar configuración global de SaaS para obtener días de trial por defecto
-    let trialDays = Number(process.env.DEFAULT_TRIAL_DAYS) || 14;
+    let trialDays = env.DEFAULT_TRIAL_DAYS;
     try {
       const globalConfig = await prisma.saasGlobalConfig.findUnique({ where: { id: 'global' } });
       if (globalConfig?.defaultTrialDays) trialDays = globalConfig.defaultTrialDays;
     } catch (_) {}
 
-    const defaultCountryCode = process.env.DEFAULT_COUNTRY_CODE || '+506';
+    const defaultCountryCode = env.DEFAULT_COUNTRY_CODE;
 
     const fechaPruebaFin = new Date();
     fechaPruebaFin.setDate(fechaPruebaFin.getDate() + trialDays);
@@ -143,8 +144,8 @@ export async function getSaasGlobalConfig(req: AuthenticatedRequest, res: Respon
       config = await prisma.saasGlobalConfig.create({
         data: {
           id: 'global',
-          defaultTrialDays: Number(process.env.DEFAULT_TRIAL_DAYS) || 14,
-          supportWhatsappNumber: process.env.SUPPORT_WHATSAPP_NUMBER || '50672666369',
+          defaultTrialDays: env.DEFAULT_TRIAL_DAYS,
+          supportWhatsappNumber: env.SUPPORT_WHATSAPP_NUMBER,
           graceDays: 0
         }
       });

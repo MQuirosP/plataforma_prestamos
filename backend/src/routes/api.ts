@@ -6,6 +6,25 @@ import { getTenants, createTenant, toggleSuspendTenant, changeTenantPlan, update
 import { login, changePassword, refresh, logout } from '../controllers/authController';
 import { getCajaCobrador, procesarLiquidacion } from '../controllers/cobradorController';
 import { authMiddleware, AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { validate } from '../middlewares/validate';
+import { loginSchema, changePasswordSchema } from '../schemas/auth.schema';
+import {
+  clientParamsSchema,
+  clientDocumentParamsSchema,
+  createClientSchema,
+  updateClientSchema,
+  addClientDocumentSchema,
+} from '../schemas/clients.schema';
+import {
+  loanParamsSchema,
+  paymentParamsSchema,
+  createLoanSchema,
+  updateLoanSchema,
+  addPaymentSchema,
+  condonarMoraSchema,
+  reversarCondonacionSchema,
+} from '../schemas/loans.schema';
+import { procesarLiquidacionSchema } from '../schemas/cobrador.schema';
 import { isUsingMemoryStore, inMemoryStore, prisma } from '../services/db';
 import { PlanManager } from '../services/planManager';
 import { SubscriptionType } from '@prisma/client';
@@ -13,33 +32,32 @@ import { SubscriptionType } from '@prisma/client';
 const router = Router();
 
 // Public routes
-router.post('/auth/login', login as any);
+router.post('/auth/login', validate({ body: loginSchema }), login as any);
 router.post('/auth/refresh', refresh as any);
 router.post('/auth/logout', logout as any);
 
 // Apply auth middleware to all routes below
 router.use(authMiddleware as any);
 
-// @ts-ignore
-router.post('/auth/change-password', changePassword as any);
+router.post('/auth/change-password', validate({ body: changePasswordSchema }), changePassword as any);
 
 // Client management
 router.get('/clients', getClients as any);
-router.post('/clients', createClient as any);
-router.put('/clients/:id', updateClient as any);
-router.delete('/clients/:id', deleteClient as any);
-router.post('/clients/:id/documents', addClientDocument as any);
-router.delete('/clients/:id/documents/:docId', deleteClientDocument as any);
+router.post('/clients', validate({ body: createClientSchema }), createClient as any);
+router.put('/clients/:id', validate({ params: clientParamsSchema, body: updateClientSchema }), updateClient as any);
+router.delete('/clients/:id', validate({ params: clientParamsSchema }), deleteClient as any);
+router.post('/clients/:id/documents', validate({ params: clientParamsSchema, body: addClientDocumentSchema }), addClientDocument as any);
+router.delete('/clients/:id/documents/:docId', validate({ params: clientDocumentParamsSchema }), deleteClientDocument as any);
 
 // Loan management
 router.get('/loans', getLoans as any);
-router.post('/loans', createLoan as any);
-router.put('/loans/:id', updateLoan as any);
-router.delete('/loans/:id', deleteLoan as any);
-router.post('/loans/:id/payments', addPayment as any);
-router.delete('/loans/:id/payments/:paymentId', deletePayment as any);
-router.post('/loans/:id/condonar-mora', condonarMora as any);
-router.post('/loans/:id/reversar-condonacion', reversarCondonacion as any);
+router.post('/loans', validate({ body: createLoanSchema }), createLoan as any);
+router.put('/loans/:id', validate({ params: loanParamsSchema, body: updateLoanSchema }), updateLoan as any);
+router.delete('/loans/:id', validate({ params: loanParamsSchema }), deleteLoan as any);
+router.post('/loans/:id/payments', validate({ params: loanParamsSchema, body: addPaymentSchema }), addPayment as any);
+router.delete('/loans/:id/payments/:paymentId', validate({ params: paymentParamsSchema }), deletePayment as any);
+router.post('/loans/:id/condonar-mora', validate({ params: loanParamsSchema, body: condonarMoraSchema }), condonarMora as any);
+router.post('/loans/:id/reversar-condonacion', validate({ params: loanParamsSchema, body: reversarCondonacionSchema }), reversarCondonacion as any);
 
 
 // Settings management
@@ -65,7 +83,7 @@ router.put('/admin/plan-configs', updatePlanConfig as any);
 
 // Cobrador: caja y liquidaciones
 router.get('/caja/:cobradorId', getCajaCobrador as any);
-router.post('/liquidaciones/procesar', procesarLiquidacion as any);
+router.post('/liquidaciones/procesar', validate({ body: procesarLiquidacionSchema }), procesarLiquidacion as any);
 
 // Prestamista: manage cobradores
 import { createCobrador, getCobradores, getTenantLogs } from '../controllers/tenantController';

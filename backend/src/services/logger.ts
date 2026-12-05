@@ -1,4 +1,5 @@
 import pino from 'pino';
+import { env } from '../core/env';
 
 /**
  * Centralized pino logger singleton.
@@ -10,11 +11,11 @@ import pino from 'pino';
  */
 export const logger = pino(
   {
-    level: process.env.LOG_LEVEL || 'info',
+    level: env.LOG_LEVEL,
     base: { service: 'cat-loan-saas' },
     timestamp: pino.stdTimeFunctions.isoTime
   },
-  process.env.NODE_ENV !== 'production'
+  env.NODE_ENV !== 'production' && env.NODE_ENV !== 'test'
     ? (pino as any).transport({
         target: 'pino-pretty',
         options: {

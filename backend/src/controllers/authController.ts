@@ -27,9 +27,11 @@ function hashToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_key_change_me';
-const ACCESS_TOKEN_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || '15m';
-const REFRESH_TOKEN_EXPIRY_DAYS = Number(process.env.REFRESH_TOKEN_EXPIRY_DAYS || '7');
+import { env } from '../core/env';
+
+const JWT_SECRET = env.JWT_SECRET;
+const ACCESS_TOKEN_EXPIRY = env.ACCESS_TOKEN_EXPIRY;
+const REFRESH_TOKEN_EXPIRY_DAYS = env.REFRESH_TOKEN_EXPIRY_DAYS;
 
 export async function login(req: Request, res: Response, next: NextFunction) {
   let { username, password } = req.body;
@@ -106,7 +108,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       });
     }
 
-    const isProd = process.env.NODE_ENV === 'production';
+    const isProd = env.NODE_ENV === 'production';
     res.cookie('refresh_token', refreshRaw, {
       httpOnly: true,
       secure: isProd,
@@ -272,7 +274,7 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
       });
     }
 
-    const isProd = process.env.NODE_ENV === 'production';
+    const isProd = env.NODE_ENV === 'production';
     res.cookie('refresh_token', newRefreshRaw, {
       httpOnly: true,
       secure: isProd,
@@ -311,7 +313,7 @@ export async function logout(req: Request, res: Response, next: NextFunction) {
 
   res.clearCookie('refresh_token', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: env.NODE_ENV === 'production',
     sameSite: 'strict'
   });
 

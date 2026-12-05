@@ -27,31 +27,33 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
     <div class="min-h-full flex-grow bg-industrial-black text-industrial-light pb-24 font-sans select-none">
       
       <!-- Header -->
-      <header class="border-b border-industrial-border px-5 py-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md bg-opacity-95" style="background-color: #111111;">
-        <div class="flex items-center gap-2.5">
-          <img src="/assets/images/logo-header.webp" width="220" height="44" class="h-11 w-auto object-contain" alt="Cat-Loan Logo">
+      <header class="border-b border-industrial-border sticky top-0 z-40 backdrop-blur-md bg-opacity-95" style="background-color: #111111;">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <img src="/assets/images/logo-header.webp" width="220" height="44" class="h-11 w-auto object-contain" alt="Cat-Loan Logo">
 
 
 
-          <div>
-            <h1 class="text-sm font-black text-white leading-none tracking-tight uppercase">PANEL DE CONTROL</h1>
-            <p class="text-[9px] text-caterpillar uppercase tracking-wider font-mono mt-0.5">CAT-LOAN · PANEL ADMIN</p>
+            <div>
+              <h1 class="text-sm font-black text-white leading-none tracking-tight uppercase">PANEL DE CONTROL</h1>
+              <p class="text-[9px] text-caterpillar uppercase tracking-wider font-mono mt-0.5">CAT-LOAN · PANEL ADMIN</p>
+            </div>
           </div>
-        </div>
 
-        <div class="flex gap-2">
-          <!-- Gear icon opens the admin settings panel -->
-          <button (click)="showSettingsPanel.set(true)" title="Configuración" class="bg-industrial-surface border border-industrial-border p-2 rounded-lg text-industrial-muted hover:text-caterpillar hover:border-caterpillar transition duration-150">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </button>
-          <button (click)="logout()" class="bg-industrial-surface border border-industrial-border p-2 rounded-lg text-industrial-muted hover:text-semantic-red transition duration-150">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-          </button>
+          <div class="flex gap-2 shrink-0">
+            <!-- Gear icon opens the admin settings panel -->
+            <button (click)="showSettingsPanel.set(true)" title="Configuración" class="bg-industrial-surface border border-industrial-border p-2 rounded-lg text-industrial-muted hover:text-caterpillar hover:border-caterpillar transition duration-150">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+            <button (click)="logout()" class="bg-industrial-surface border border-industrial-border p-2 rounded-lg text-industrial-muted hover:text-semantic-red transition duration-150">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -232,9 +234,9 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 mt-0.5">
-                  <span [class]="tenant.suspendido ? 'bg-semantic-red/10 text-semantic-red border-semantic-red/30' : (tenant.isTrial && !tenant.paymentDate ? 'bg-amber-950/40 text-caterpillar border-caterpillar/40' : 'bg-semantic-emerald/10 text-semantic-emerald border-semantic-emerald/30')"
+                  <span [class]="tenant.suspendido || isPaymentOverdue(tenant) ? 'bg-semantic-red/10 text-semantic-red border-semantic-red/30' : (tenant.isTrial && !tenant.paymentDate ? 'bg-amber-950/40 text-caterpillar border-caterpillar/40' : 'bg-semantic-emerald/10 text-semantic-emerald border-semantic-emerald/30')"
                         class="shrink-0 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border">
-                    {{ tenant.suspendido ? 'SUSPENDIDO' : (tenant.isTrial && !tenant.paymentDate ? 'TRIAL ⚡' : 'ACTIVO') }}
+                    {{ tenant.suspendido ? 'SUSPENDIDO' : (tenant.isTrial && !tenant.paymentDate ? (isPaymentOverdue(tenant) ? 'TRIAL VENCIDO' : 'TRIAL ⚡') : (isPaymentOverdue(tenant) ? 'VENCIDO' : 'ACTIVO')) }}
                   </span>
                 </div>
               </div>
@@ -312,6 +314,22 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
                     <button *ngIf="tenant.isTrial && !tenant.paymentDate" (click)="extendTrial(tenant, 7)" title="Atajo: Extender 7 días" class="bg-amber-950/40 border border-caterpillar/40 text-caterpillar text-[9px] font-black uppercase px-2 py-1.5 rounded hover:bg-caterpillar hover:text-industrial-black transition">
                       +7 Días
+                    </button>
+
+                    <!-- Date Picker & Renew / Reactivate for Paid or Overdue Subscriptions -->
+                    <div *ngIf="!(tenant.isTrial && !tenant.paymentDate)" class="shrink-0">
+                      <app-date-field mode="single"
+                                      [iconOnly]="true"
+                                      [ngModel]="tenant.paymentDate ? (tenant.paymentDate | date:'yyyy-MM-dd') : ''"
+                                      (ngModelChange)="onPaymentDateChanged(tenant, $event)">
+                      </app-date-field>
+                    </div>
+
+                    <button *ngIf="!(tenant.isTrial && !tenant.paymentDate) && canRenew(tenant)"
+                            (click)="renewTenant(tenant)"
+                            title="Renovar suscripción por 1 mes"
+                            class="bg-amber-950/40 border border-caterpillar/40 text-caterpillar text-[9px] font-black uppercase px-2 py-1.5 rounded hover:bg-caterpillar hover:text-industrial-black transition">
+                      {{ isPaymentOverdue(tenant) ? 'Reactivar' : '+1 Mes' }}
                     </button>
                   </div>
                 </div>
@@ -1184,6 +1202,21 @@ export class AdminComponent implements OnInit {
     return daysLeft <= 7;
   }
 
+  async onPaymentDateChanged(tenant: Tenant, newDate: string) {
+    if (!newDate) return;
+    try {
+      const target = new Date(`${newDate}T12:00:00`);
+      const updatedDate = await this.adminService.updatePaymentDate(tenant.id, target.toISOString());
+      this.tenants.update(curr =>
+        curr.map(t => (t.id === tenant.id ? { ...t, paymentDate: updatedDate || undefined, isTrial: false } : t))
+      );
+      this.toastService.success(`Vencimiento de @${tenant.username} actualizado al ${newDate}`);
+      await this.loadData();
+    } catch (err) {
+      this.toastService.error('Error al actualizar la fecha de vencimiento');
+    }
+  }
+
   async renewTenant(tenant: Tenant) {
     let currentBase = new Date();
     const expiry = this.getEffectiveExpiryDate(tenant);
@@ -1195,8 +1228,11 @@ export class AdminComponent implements OnInit {
 
     try {
       const updatedDate = await this.adminService.updatePaymentDate(tenant.id, newDate.toISOString());
-      this.tenants.update(curr => curr.map(t => t.id === tenant.id ? { ...t, paymentDate: updatedDate || undefined } : t));
+      this.tenants.update(curr =>
+        curr.map(t => (t.id === tenant.id ? { ...t, paymentDate: updatedDate || undefined, isTrial: false } : t))
+      );
       this.toastService.success(`Suscripción de @${tenant.username} renovada por 1 mes`);
+      await this.loadData();
     } catch (err) {
       this.toastService.error('Error al renovar la suscripción');
     }

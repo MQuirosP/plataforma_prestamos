@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma, isUsingMemoryStore, inMemoryStore } from './db';
 import { logger } from './logger';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
@@ -5,7 +6,8 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 export async function logActivity(
   req: AuthenticatedRequest,
   tipoEvento: string,
-  descripcion: string
+  descripcion: string,
+  tx?: Prisma.TransactionClient
 ) {
   if (!req.user) return;
   
@@ -37,8 +39,10 @@ export async function logActivity(
     return;
   }
 
+  const client = tx ?? prisma;
+
   try {
-    await prisma.logActividadSaaS.create({
+    await client.logActividadSaaS.create({
       data: {
         tipoEvento,
         descripcion: enrichedDescription,
