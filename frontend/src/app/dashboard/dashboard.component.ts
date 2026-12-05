@@ -223,10 +223,10 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                 Registrar Abono
               </button>
 
-              <!-- Edit button (Admin Impersonating Only) -->
-              <button *ngIf="loanService.currentUser()?.isImpersonating"
+              <!-- Edit button (Lender-Only, blocked for Cobradores) -->
+              <button *ngIf="loanService.currentUser()?.rol !== Role.COBRADOR"
                       (click)="openEditLoan.emit(loan)" 
-                      title="Editar Préstamo (Admin)"
+                      title="Editar Préstamo"
                       class="w-9 h-9 bg-industrial-surface hover:bg-industrial-border border border-industrial-border text-caterpillar flex items-center justify-center rounded-lg transition duration-150">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LoanService, Role } from '../../services/loan.service';
 import { AdminService } from '../../services/admin.service';
@@ -56,6 +56,29 @@ import { AdminService } from '../../services/admin.service';
         </div>
       </div>
     </header>
+
+    <!-- Logout Confirmation Modal -->
+    <div *ngIf="showLogoutConfirm()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-sm shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
+        <h3 class="text-white font-black uppercase tracking-tight text-lg mt-2 mb-2">
+          Cerrar Sesión
+        </h3>
+        <p class="text-sm text-industrial-muted mb-6">
+          ¿Estás seguro que deseas cerrar sesión?
+        </p>
+        <div class="flex gap-3">
+          <button (click)="showLogoutConfirm.set(false)"
+                  class="flex-1 bg-industrial-surface border border-industrial-border text-white text-xs font-bold py-2.5 px-4 rounded-lg hover:border-caterpillar transition">
+            Cerrar y volver
+          </button>
+          <button (click)="confirmLogout()"
+                  class="flex-1 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black text-xs font-black uppercase py-2.5 px-4 rounded-lg shadow transition">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
   `
 })
 export class HeaderComponent {
@@ -67,10 +90,14 @@ export class HeaderComponent {
   loanService = inject(LoanService);
   adminService = inject(AdminService);
   Role = Role;
+  showLogoutConfirm = signal(false);
 
   logout() {
-    if (confirm('¿Estás seguro que deseas cerrar sesión?')) {
-      this.loanService.logout();
-    }
+    this.showLogoutConfirm.set(true);
+  }
+
+  confirmLogout() {
+    this.showLogoutConfirm.set(false);
+    this.loanService.logout();
   }
 }
