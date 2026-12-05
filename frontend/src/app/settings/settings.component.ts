@@ -34,16 +34,16 @@ import { DateFieldComponent } from '../shared/date-field/date-field.component';
         </div>
           <!-- Tab bar (PRESTAMISTA only) -->
           <div *ngIf="loanService.currentUser()?.rol === Role.PRESTAMISTA" class="flex border-b border-industrial-border mb-5 pt-2">
-            <button (click)="activeTab.set('config')" 
-                    [class.text-caterpillar]="activeTab() === 'config'"
-                    [class.border-caterpillar]="activeTab() === 'config'"
-                    class="px-4 py-2 text-xs font-bold uppercase border-b-2 border-transparent text-industrial-muted hover:text-caterpillar transition">
+            <button type="button"
+                    (click)="activeTab.set('config')" 
+                    [ngClass]="activeTab() === 'config' ? 'text-caterpillar border-caterpillar' : 'text-industrial-muted border-transparent hover:text-caterpillar'"
+                    class="px-4 py-2 text-xs font-bold uppercase border-b-2 transition focus:outline-none">
               Configuración
             </button>
-            <button (click)="onActivityTabClick()" 
-                    [class.text-caterpillar]="activeTab() === 'actividades'"
-                    [class.border-caterpillar]="activeTab() === 'actividades'"
-                    class="px-4 py-2 text-xs font-bold uppercase border-b-2 border-transparent text-industrial-muted hover:text-caterpillar transition">
+            <button type="button"
+                    (click)="onActivityTabClick()" 
+                    [ngClass]="activeTab() === 'actividades' ? 'text-caterpillar border-caterpillar' : 'text-industrial-muted border-transparent hover:text-caterpillar'"
+                    class="px-4 py-2 text-xs font-bold uppercase border-b-2 transition focus:outline-none">
               Actividades
             </button>
           </div>

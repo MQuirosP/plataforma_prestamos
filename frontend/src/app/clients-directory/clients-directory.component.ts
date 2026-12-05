@@ -10,9 +10,9 @@ import { LoanService, Client } from '../services/loan.service';
   imports: [CommonModule, FormsModule],
   template: `
     <!-- Content Column -->
-    <main class="max-w-6xl mx-auto px-4 pb-24 pt-6">
+    <main class="max-w-md md:max-w-xl mx-auto px-4 pb-24 pt-6">
       
-      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-5 shadow-2xl relative overflow-hidden mb-8">
+      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-5 shadow-2xl relative overflow-hidden mb-6">
         <!-- Industrial stripe -->
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_6px]"></div>
 
@@ -30,7 +30,7 @@ import { LoanService, Client } from '../services/loan.service';
         </div>
 
       <!-- Search Bar -->
-      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-4 mb-8 shadow-2xl relative overflow-hidden">
+      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-4 mb-6 shadow-2xl relative overflow-hidden">
         <!-- Glow Effect -->
         <div class="absolute -top-10 -right-10 w-32 h-32 bg-caterpillar/10 rounded-full blur-3xl"></div>
         <div class="relative flex items-center">
@@ -62,7 +62,7 @@ import { LoanService, Client } from '../services/loan.service';
       </div>
 
       <!-- Grid de Clientes -->
-      <div *ngIf="!clientService.loading() && filteredClients().length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div *ngIf="!clientService.loading() && filteredClients().length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div *ngFor="let client of filteredClients()" class="group relative bg-industrial-dark border border-industrial-border hover:border-caterpillar/50 rounded-2xl p-5 shadow-xl transition-all duration-300 hover:shadow-caterpillar/5 flex flex-col h-full">
           <div class="flex items-start justify-between mb-4">
             <div class="flex-grow pr-4">
