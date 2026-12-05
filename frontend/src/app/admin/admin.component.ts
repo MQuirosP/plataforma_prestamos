@@ -3,9 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService, Tenant, SaaSStats, SaaSLog, SaaSPlanConfig, SaasGlobalConfig } from '../services/admin.service';
 import { ToastService } from '../services/toast.service';
+import { ShareService } from '../services/share.service';
 import { LoanService } from '../services/loan.service';
 import { AuditLogListComponent, AuditLogEntry, formatEventType } from '../shared/audit-log-list/audit-log-list.component';
-import html2canvas from 'html2canvas';
 
 import { DateFieldComponent } from '../shared/date-field/date-field.component';
 import { NumericStepperComponent } from '../shared/numeric-stepper/numeric-stepper.component';
@@ -786,6 +786,7 @@ export class AdminComponent implements OnInit {
   adminService = inject(AdminService);
   loanService = inject(LoanService);
   toastService = inject(ToastService);
+  private shareService = inject(ShareService);
 
   oldPassword = '';
   newPassword = '';
@@ -1248,14 +1249,6 @@ export class AdminComponent implements OnInit {
     return expiry.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  formatWhatsappNumber(phone: string): string {
-    let clean = phone.replace(/\D/g, '');
-    if (clean.length === 8) {
-      clean = '506' + clean;
-    }
-    return clean;
-  }
-
   togglePhoneDropdown(id: string, event: Event) {
     event.stopPropagation();
     this.activePhoneDropdown.set(this.activePhoneDropdown() === id ? null : id);
@@ -1267,66 +1260,24 @@ export class AdminComponent implements OnInit {
     this.isGeneratingImage.set(true);
 
     setTimeout(async () => {
-      const element = document.getElementById('reminder-card');
-      if (!element) {
-        this.isGeneratingImage.set(false);
-        return;
-      }
-
       try {
-        const canvas = await html2canvas(element, { backgroundColor: '#121212', scale: 2 });
-        canvas.toBlob(async (blob) => {
-          if (!blob) return;
+        const isExpiring = this.isExpiringSoon(tenant);
+        const expiry = this.getEffectiveExpiryDate(tenant);
+        const date = expiry.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 
-          const formData = new FormData();
-          formData.append('file', blob);
-          formData.append('upload_preset', 'loans_cat');
-
-          try {
-            const uploadRes = await fetch('https://api.cloudinary.com/v1_1/dv74qevjc/image/upload', {
-              method: 'POST',
-              body: formData
-            });
-
-            if (!uploadRes.ok) {
-              throw new Error('Cloudinary upload failed');
-            }
-
-            const uploadData = await uploadRes.json();
-            const imageUrl = uploadData.secure_url;
-
-            const isExpiring = this.isExpiringSoon(tenant);
-            const cleanPhone = this.formatWhatsappNumber(tenant.telefono);
-            let text = `Hola ${tenant.nombre}, te saludamos de CAT-LOAN. Adjuntamos tu estado de suscripción: ${imageUrl}`;
-
-            if (isExpiring) {
-              const expiry = this.getEffectiveExpiryDate(tenant);
-              const date = expiry.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-              text = `Hola ${tenant.nombre}, te recordamos que tu plan ${tenant.plan} en CAT-LOAN expira el próximo ${date}. Adjuntamos tu recordatorio de renovación: ${imageUrl}`;
-            }
-
-            const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
-            if (navigator.share && navigator.canShare && navigator.canShare({ url: whatsappUrl })) {
-              try {
-                await navigator.share({
-                  title: `Recordatorio a ${tenant.nombre}`,
-                  text: text,
-                  url: whatsappUrl
-                });
-                this.toastService.success('Recordatorio compartido');
-              } catch (err) {
-                window.open(whatsappUrl, '_blank');
-                this.toastService.success('Recordatorio enviado a WhatsApp');
-              }
-            } else {
-              window.open(whatsappUrl, '_blank');
-              this.toastService.success('Recordatorio enviado a WhatsApp');
-            }
-          } catch (uploadErr) {
-            this.fallbackClipboard(blob, tenant);
-          }
-        }, 'image/png');
-      } catch (err) {
+        await this.shareService.shareElementAsImage({
+          elementId: 'reminder-card',
+          phone: tenant.telefono,
+          fileName: `Recordatorio_${tenant.username}.png`,
+          title: `Recordatorio a ${tenant.nombre}`,
+          backgroundColor: '#121212',
+          buildMessage: (imageUrl) =>
+            isExpiring
+              ? `Hola ${tenant.nombre}, te recordamos que tu plan ${tenant.plan} en CAT-LOAN expira el próximo ${date}. Adjuntamos tu recordatorio de renovación: ${imageUrl}`
+              : `Hola ${tenant.nombre}, te saludamos de CAT-LOAN. Adjuntamos tu estado de suscripción: ${imageUrl}`,
+          successToast: 'Recordatorio enviado a WhatsApp'
+        });
+      } catch {
         this.toastService.error('Error al generar la imagen');
       } finally {
         this.isGeneratingImage.set(false);
@@ -1335,50 +1286,10 @@ export class AdminComponent implements OnInit {
     }, 100);
   }
 
-  async fallbackClipboard(blob: Blob, tenant: Tenant) {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      this.toastService.success('Imagen copiada al portapapeles. Pégala en WhatsApp.');
-      window.open(this.getWhatsappLink(tenant, true), '_blank');
-    } catch (e) {
-      this.toastService.error('No se pudo copiar la imagen al portapapeles');
-    }
-  }
-
-async shareCustomMessage(tenant: Tenant, event: Event) {
+  shareCustomMessage(tenant: Tenant, event: Event) {
     event.stopPropagation();
     this.activePhoneDropdown.set(null);
-    const cleanPhone = this.formatWhatsappNumber(tenant.telefono);
-    const whatsappUrl = `https://wa.me/${cleanPhone}`;
-    
-    if (navigator.share && navigator.canShare && navigator.canShare({ url: whatsappUrl })) {
-      try {
-        await navigator.share({
-          title: `Mensaje a ${tenant.nombre}`,
-          url: whatsappUrl
-        });
-      } catch (err) {
-        window.open(whatsappUrl, '_blank');
-      }
-    } else {
-      window.open(whatsappUrl, '_blank');
-    }
-  }
-
-  getWhatsappLink(tenant: Tenant, skipText = false): string {
-    const isExpiring = this.isExpiringSoon(tenant);
-    const cleanPhone = this.formatWhatsappNumber(tenant.telefono);
-    if (skipText) return `https://wa.me/${cleanPhone}`;
-
-    let text = `Hola ${tenant.nombre}, te saludamos de CAT-LOAN.`;
-
-    if (isExpiring) {
-      const expiry = this.getEffectiveExpiryDate(tenant);
-      const date = expiry.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-      text = `Hola ${tenant.nombre}, te recordamos que tu plan ${tenant.plan} en CAT-LOAN expira el próximo ${date}. Por favor, renueva tu suscripción pronto para evitar interrupciones.`;
-    }
-
-    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+    this.shareService.openWhatsAppChat(tenant.telefono);
   }
 
   async createTenant(e: Event) {

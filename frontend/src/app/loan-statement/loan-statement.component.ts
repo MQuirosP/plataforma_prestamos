@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LoanService, Loan, Payment, Role, PaymentMethod, PaymentTipo } from '../services/loan.service';
 import { ClientService } from '../services/client.service';
 import { ToastService } from '../services/toast.service';
-import html2canvas from 'html2canvas';
+import { ShareService } from '../services/share.service';
 
 @Component({
   selector: 'app-loan-statement',
@@ -467,44 +467,20 @@ export class LoanStatementComponent {
   }
 
   async exportAndShare(elementId: string, isIndividualReceipt: boolean) {
-    const element = document.getElementById(elementId);
-    if (!element) return;
-    
     try {
       this.isExporting = true;
-      
-      const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(element, { 
-        scale: 2, 
+      await this.shareService.shareElementAsImage({
+        elementId,
+        phone: this.loan.clienteTelefono,
+        fileName: isIndividualReceipt ? `Recibo_${this.loan.clienteNombre}.png` : `EstadoCuenta_${this.loan.clienteNombre}.png`,
+        title: isIndividualReceipt ? 'Recibo de Abono Oficial' : 'Estado de Cuenta',
         backgroundColor: '#1E1E1E',
-        logging: false
+        buildMessage: (imageUrl) =>
+          isIndividualReceipt
+            ? `*RECIBO DE ABONO OFICIAL*\nCliente: ${this.loan?.clienteNombre}\nMonto: ${this.loanService.settings()?.monedaSimbolo || '₡'} ${this.viewingReceipt.montoAbonado}\nVer recibo aquí: ${imageUrl}`
+            : `Hola ${this.loan.clienteNombre}, adjunto envío tu estado de cuenta actualizado: ${imageUrl}`,
+        successToast: isIndividualReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.'
       });
-      
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-      if (!blob) throw new Error('Failed to create blob');
-
-      const formData = new FormData();
-      formData.append('file', blob, 'recibo.jpg');
-      formData.append('upload_preset', 'ml_default');
-
-      const uploadRes = await fetch('https://api.cloudinary.com/v1_1/dv74qevjc/image/upload', {
-        method: 'POST',
-        body: formData
-      });
-      
-      if (!uploadRes.ok) throw new Error('Cloudinary upload failed');
-      const data = await uploadRes.json();
-      const imageUrl = data.secure_url;
-      
-      const cleanPhone = this.getCleanPhone(this.loan.clienteTelefono);
-      const isReceipt = isIndividualReceipt;
-      const msg = isReceipt
-        ? `*RECIBO DE ABONO OFICIAL*\nCliente: ${this.loan?.clienteNombre}\nMonto: ${this.loanService.settings()?.monedaSimbolo || '₡'} ${this.viewingReceipt.montoAbonado}\nVer recibo aquí: ${imageUrl}`
-        : `Hola ${this.loan.clienteNombre}, adjunto envío tu estado de cuenta actualizado: ${imageUrl}`;
-
-      const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-      window.open(whatsappUrl, '_blank');
-      this.toastService.success(isReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.');
     } catch (error) {
       console.error('Error sharing:', error);
       this.toastService.error('Error al generar la imagen para compartir');
@@ -518,6 +494,7 @@ export class LoanStatementComponent {
   PaymentTipo = PaymentTipo;
   loanService = inject(LoanService);
   clientService = inject(ClientService);
+  private shareService = inject(ShareService);
   toastService = inject(ToastService);
 
   @Input({ required: true }) loan!: Loan;

@@ -2,8 +2,8 @@ import { Component, OnInit, inject, signal, Output, EventEmitter } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LoanService, Loan, Payment, Role, PaymentMethod, FineFrequency, LoanStatus, LoanModalidad, LoanFrecuencia, PaymentTipo } from '../services/loan.service';
-import html2canvas from 'html2canvas';
 import { ToastService } from '../services/toast.service';
+import { ShareService } from '../services/share.service';
 
 import { AdminService } from '../services/admin.service';
 import { NumericStepperComponent } from '../shared/numeric-stepper/numeric-stepper.component';
@@ -244,13 +244,13 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                 </svg>
               </button>
               
-              <a [href]="getWhatsappLink(loan)" target="_blank"
+              <button type="button" (click)="sendWhatsappReminder(loan)"
                  title="Enviar WhatsApp"
                  class="w-9 h-9 bg-emerald-600/20 hover:bg-emerald-600/40 text-semantic-emerald flex items-center justify-center rounded-lg border border-semantic-emerald/30 transition duration-150">
                 <svg class="h-4.5 w-4.5 fill-current" viewBox="0 0 24 24">
                   <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.498 1.45 5.429 1.451 5.517 0 10.005-4.486 10.008-10.007.002-2.673-1.037-5.188-2.928-7.081-1.892-1.892-4.408-2.934-7.083-2.935-5.52 0-10.007 4.488-10.01 10.01-.001 1.916.498 3.793 1.448 5.378L1.745 22.25l6.559-1.722L6.647 19.15z"/>
                 </svg>
-              </a>
+              </button>
             </div>
           </div>
           </ng-container>
@@ -761,6 +761,7 @@ export class DashboardComponent implements OnInit {
   loanService = inject(LoanService);
   toastService = inject(ToastService);
   adminService = inject(AdminService);
+  private shareService = inject(ShareService);
 
   @Output() openSettings = new EventEmitter<void>();
   @Output() openCreateLoan = new EventEmitter<void>();
@@ -1050,7 +1051,7 @@ export class DashboardComponent implements OnInit {
     return mapping[monedaCodigo.toUpperCase()] || '+506';
   }
 
-  getWhatsappLink(loan: Loan): string {
+  sendWhatsappReminder(loan: Loan) {
     const settings = this.loanService.settings();
     const template = settings?.plantillaWhatsapp || "Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!";
     const formattedMsg = template
@@ -1059,11 +1060,7 @@ export class DashboardComponent implements OnInit {
       .replace('{cuota}', String(loan.cuotaSemanal))
       .replace(/\{moneda\}/g, settings?.monedaSimbolo || '₡');
 
-    let cleanPhone = loan.clienteTelefono.replace(/\D/g, '');
-    if (cleanPhone.length === 8) {
-      cleanPhone = '506' + cleanPhone;
-    }
-    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(formattedMsg)}`;
+    this.shareService.openWhatsAppChat(loan.clienteTelefono, formattedMsg);
   }
 
   openCreateModal() {
@@ -1398,70 +1395,28 @@ export class DashboardComponent implements OnInit {
   }
 
   async exportAndShare() {
-    const element = document.getElementById('statement-card');
-    if (!element) return;
+    const loan = this.selectedStatementLoan;
+    if (!loan) return;
+
+    const isReceipt = !!(this.showAsReceipt() && this.lastPayment());
+    const namePrefix = isReceipt ? 'Recibo' : 'EstadoCuenta';
 
     try {
-      const canvas = await html2canvas(element, {
+      await this.shareService.shareElementAsImage({
+        elementId: 'statement-card',
+        phone: loan.clienteTelefono,
+        fileName: `${namePrefix}_${loan.clienteNombre}.png`,
+        title: isReceipt ? 'Comprobante de Abono' : 'Estado de Cuenta',
         backgroundColor: '#121212',
-        scale: 2
-      });
-
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-
-        const formData = new FormData();
-        formData.append('file', blob);
-        formData.append('upload_preset', 'loans_cat');
-
-        try {
-          const uploadRes = await fetch('https://api.cloudinary.com/v1_1/dv74qevjc/image/upload', {
-            method: 'POST',
-            body: formData
-          });
-
-          if (!uploadRes.ok) {
-            throw new Error('Cloudinary upload failed');
-          }
-
-          const uploadData = await uploadRes.json();
-          const imageUrl = uploadData.secure_url;
-
-          const loan = this.selectedStatementLoan;
-          if (!loan) return;
-
-          let cleanPhone = loan.clienteTelefono.replace(/\D/g, '');
-          if (cleanPhone.length === 8) {
-            cleanPhone = '506' + cleanPhone;
-          }
-
-          const isReceipt = this.showAsReceipt() && this.lastPayment();
-          const msg = isReceipt
+        buildMessage: (imageUrl) =>
+          isReceipt
             ? `Hola ${loan.clienteNombre}, adjunto envío tu comprobante de abono: ${imageUrl}`
-            : `Hola ${loan.clienteNombre}, adjunto envío tu estado de cuenta digital: ${imageUrl}`;
-
-          const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-
-          window.open(whatsappUrl, '_blank');
-          this.toastService.success(isReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.');
-        } catch (uploadErr) {
-          this.downloadFallback(canvas);
-        }
-      }, 'image/png');
-
-    } catch (err) {
+            : `Hola ${loan.clienteNombre}, adjunto envío tu estado de cuenta digital: ${imageUrl}`,
+        successToast: isReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.'
+      });
+    } catch {
       this.toastService.error('Error al exportar el estado de cuenta');
     }
-  }
-
-  downloadFallback(canvas: HTMLCanvasElement) {
-    const isReceipt = this.showAsReceipt() && this.lastPayment();
-    const namePrefix = isReceipt ? 'Recibo' : 'EstadoCuenta';
-    const link = document.createElement('a');
-    link.download = `${namePrefix}_${this.selectedStatementLoan?.clienteNombre}.png`;
-    link.href = canvas.toDataURL();
-    link.click();
-    this.toastService.success(isReceipt ? 'Recibo exportado como imagen.' : 'Estado de cuenta exportado.');
   }
 
   openCobradoresModal() {

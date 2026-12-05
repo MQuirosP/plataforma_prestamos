@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LoanService, Role } from '../services/loan.service';
 import { AdminService } from '../services/admin.service';
 import { ToastService } from '../services/toast.service';
+import { ShareService } from '../services/share.service';
 import { formatEventType } from '../shared/audit-log-list/audit-log-list.component';
 
 @Component({
@@ -291,13 +292,10 @@ export class TeamManagementComponent implements OnInit {
     }
   }
 
+  private shareService = inject(ShareService);
+
   getWhatsappLink(telefono: string): string {
-    if (!telefono) return '#';
-    let clean = telefono.replace(/\D/g, '');
-    if (clean.length === 8) {
-      clean = '506' + clean;
-    }
-    return `https://wa.me/${clean}`;
+    return this.shareService.buildWhatsAppUrl(telefono);
   }
 
   async openCobradorLogs(cobrador: any) {

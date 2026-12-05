@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { LoanService } from '../services/loan.service';
+import { ShareService } from '../services/share.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -26,14 +27,14 @@ import { environment } from '../../environments/environment';
         </p>
 
         <!-- Action Button to Admin WhatsApp -->
-        <a [href]="adminWhatsappUrl" target="_blank"
+        <button type="button" (click)="contactSupport()"
            class="w-full inline-flex justify-center items-center gap-3 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black font-extrabold uppercase py-4 px-6 rounded-xl transition duration-200 shadow-lg hover:shadow-caterpillar/20">
           <!-- WhatsApp Icon -->
           <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24">
             <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.498 1.45 5.429 1.451 5.517 0 10.005-4.486 10.008-10.007.002-2.673-1.037-5.188-2.928-7.081-1.892-1.892-4.408-2.934-7.083-2.935-5.52 0-10.007 4.488-10.01 10.01-.001 1.916.498 3.793 1.448 5.378L1.745 22.25l6.559-1.722L6.647 19.15z"/>
           </svg>
           Reactivar con Soporte
-        </a>
+        </button>
 
         <!-- Actions -->
         <div class="mt-8 flex flex-col gap-2">
@@ -54,11 +55,15 @@ import { environment } from '../../environments/environment';
 })
 export class ExpiredComponent {
   private loanService = inject(LoanService);
+  private shareService = inject(ShareService);
 
-  // Admin contact phone number prefilled with structured text
-  adminWhatsappUrl = `https://wa.me/${(environment as any).supportWhatsappNumber || '50672666369'}?text=${encodeURIComponent(
-    'Hola Administrador, mi cuenta de cobrador de Préstamos ha vencido. Solicito la reactivación de mi membresía mensual.'
-  )}`;
+  contactSupport() {
+    const supportPhone = (environment as any).supportWhatsappNumber || '50672666369';
+    this.shareService.openWhatsAppChat(
+      supportPhone,
+      'Hola Administrador, mi cuenta de cobrador de Préstamos ha vencido. Solicito la reactivación de mi membresía mensual.'
+    );
+  }
 
   bypass() {
     this.loanService.toggleSubscription();
