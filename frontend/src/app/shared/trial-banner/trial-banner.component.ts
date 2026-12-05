@@ -13,7 +13,7 @@ import { environment } from '../../../environments/environment';
     <div class="bg-gradient-to-r from-amber-950/90 via-industrial-surface to-amber-950/90 border-b border-caterpillar/30 text-xs text-white shadow-lg relative z-30 transition-all duration-300">
       
       <!-- Bar Header: Always visible, compact on mobile -->
-      <div class="px-4 py-2 flex items-center justify-between">
+      <div class="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
         
         <!-- Left: Badge + Short Text -->
         <div class="flex items-center gap-2 cursor-pointer md:cursor-default select-none" (click)="toggleExpandedOnMobile()">
