@@ -92,7 +92,10 @@ export class AdminService {
   constructor(private http: HttpClient, private loanService: LoanService) {}
 
   private getHeaders() {
-    const token = localStorage.getItem('auth_token') || '';
+    const token = this.loanService.getAccessToken();
+    if (!token) {
+      return {};
+    }
     return {
       headers: {
         Authorization: `Bearer ${token}`
@@ -173,42 +176,42 @@ updateTenantPhone(id: string, telefono: string): import('rxjs').Observable<any> 
   async impersonate(prestamistaId: string) {
     const res = await firstValueFrom(this.http.post<{ success: boolean; token: string; user: any }>(`${this.apiUrl}/admin/impersonate/${prestamistaId}`, {}, this.getHeaders()));
     
-    // Save current admin token before impersonating
-    const currentToken = localStorage.getItem('auth_token');
+    // Save current admin token in memory before impersonating
+    const currentToken = this.loanService.getAccessToken();
     if (currentToken) {
-      localStorage.setItem('admin_backup_token', currentToken);
+      this.loanService.setAdminBackupToken(currentToken);
     }
     
-    localStorage.setItem('auth_token', res.token);
-    // Append isImpersonating flag so UI knows to show the return button
-    localStorage.setItem('auth_user', JSON.stringify({ ...res.user, isImpersonating: true }));
-    
-    // Reload window to apply new auth state securely
-    window.location.reload();
+    this.loanService.setAccessToken(res.token);
+    const impersonatedUser = { ...res.user, isImpersonating: true };
+    localStorage.setItem('auth_user', JSON.stringify(impersonatedUser));
+    this.loanService.currentUser.set(impersonatedUser);
+    this.loanService.isLoggedIn.set(true);
+    await this.loanService.loadLoans();
   }
 
   async impersonateCobrador(cobradorId: string) {
     const res = await firstValueFrom(this.http.post<{ success: boolean; token: string; user: any }>(`${this.apiUrl}/admin/impersonate-cobrador/${cobradorId}`, {}, this.getHeaders()));
     
-    // Si no tenemos backup token guardado, guardamos el de la sesión actual
-    const backupToken = localStorage.getItem('admin_backup_token');
+    // Save current admin token in memory if not already saved
+    const backupToken = this.loanService.getAdminBackupToken();
     if (!backupToken) {
-      const currentToken = localStorage.getItem('auth_token');
+      const currentToken = this.loanService.getAccessToken();
       if (currentToken) {
-        localStorage.setItem('admin_backup_token', currentToken);
+        this.loanService.setAdminBackupToken(currentToken);
       }
     }
     
-    localStorage.setItem('auth_token', res.token);
-    // Append isImpersonating flag so UI knows to show the return button
-    localStorage.setItem('auth_user', JSON.stringify({ ...res.user, isImpersonating: true }));
-    
-    // Reload window to apply new auth state securely
-    window.location.reload();
+    this.loanService.setAccessToken(res.token);
+    const impersonatedUser = { ...res.user, isImpersonating: true };
+    localStorage.setItem('auth_user', JSON.stringify(impersonatedUser));
+    this.loanService.currentUser.set(impersonatedUser);
+    this.loanService.isLoggedIn.set(true);
+    await this.loanService.loadLoans();
   }
 
   returnToAdmin() {
-    const backupToken = localStorage.getItem('admin_backup_token');
+    const backupToken = this.loanService.getAdminBackupToken();
     if (backupToken) {
       // Decode the backup token payload to restore the real admin user identity
       let adminUser: any = { id: 'admin', nombre: 'Admin', rol: Role.ADMIN };
@@ -225,10 +228,13 @@ updateTenantPhone(id: string, telefono: string): import('rxjs').Observable<any> 
         // Fallback: the decode failed, keep default admin object
       }
 
-      localStorage.setItem('auth_token', backupToken);
-      localStorage.removeItem('admin_backup_token');
+      this.loanService.setAccessToken(backupToken);
+      this.loanService.setAdminBackupToken(null);
       localStorage.setItem('auth_user', JSON.stringify(adminUser));
-      window.location.reload();
+      this.loanService.currentUser.set(adminUser);
+      this.loanService.loans.set([]);
+      this.loanService.settings.set(null);
+      this.loanService.isExpired.set(false);
     }
   }
 

@@ -179,29 +179,56 @@ export class LoanService {
     return this.loans().reduce((sum, l) => sum + (Number(l.totalAPagar) - Number(l.montoOriginal)), 0);
   });
 
+  private accessToken: string | null = null;
+  private adminBackupToken: string | null = null;
+
   constructor(private http: HttpClient) {
-    this.checkSession();
+    void this.checkSession();
+  }
+
+  getAccessToken(): string | null {
+    return this.accessToken;
+  }
+
+  setAccessToken(token: string | null) {
+    this.accessToken = token;
+  }
+
+  getAdminBackupToken(): string | null {
+    return this.adminBackupToken;
+  }
+
+  setAdminBackupToken(token: string | null) {
+    this.adminBackupToken = token;
   }
 
   private getHeaders() {
-    const token = localStorage.getItem('auth_token');
-    if (!token) {
+    if (!this.accessToken) {
       return {};
     }
     return {
       headers: {
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${this.accessToken}`
       }
     };
   }
 
-  private checkSession() {
-    const token = localStorage.getItem('auth_token');
+  private async checkSession() {
+    // Clean up any legacy JWTs left in localStorage from older builds
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_refresh_token');
+    localStorage.removeItem('admin_backup_token');
+
     const user = localStorage.getItem('auth_user');
-    if (token && user) {
+    if (user) {
       this.currentUser.set(JSON.parse(user));
       this.isLoggedIn.set(true);
-      this.loadLoans();
+      try {
+        await this.refreshToken();
+        await this.loadLoans();
+      } catch {
+        // refreshToken() already handles logout(false) when session is invalid
+      }
     }
   }
 
@@ -229,7 +256,7 @@ export class LoanService {
         )
       );
       if (res && res.token) {
-        localStorage.setItem('auth_token', res.token);
+        this.accessToken = res.token;
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isExpired.set(res.subscription?.tipo === 'EXPIRED');
@@ -258,7 +285,7 @@ export class LoanService {
       );
 
       if (res && res.token) {
-        localStorage.setItem('auth_token', res.token);
+        this.accessToken = res.token;
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isNewUser.set(false);
@@ -289,7 +316,11 @@ export class LoanService {
         console.warn('Failed to notify backend of logout:', err);
       }
     }
+    this.accessToken = null;
+    this.adminBackupToken = null;
     localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_refresh_token');
+    localStorage.removeItem('admin_backup_token');
     localStorage.removeItem('auth_user');
     this.currentUser.set(null);
     this.isLoggedIn.set(false);

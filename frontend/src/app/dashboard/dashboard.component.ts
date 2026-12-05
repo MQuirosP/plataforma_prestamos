@@ -839,7 +839,7 @@ export class DashboardComponent implements OnInit {
 
 
   get isImpersonatingLender(): boolean {
-    return !!localStorage.getItem('admin_backup_token');
+    return !!this.loanService.getAdminBackupToken();
   }
 
   // Receipt and Account Statement toggles

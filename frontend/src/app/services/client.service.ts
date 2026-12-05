@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Client, ClientDocument } from './loan.service';
+import { Client, ClientDocument, LoanService } from './loan.service';
 
 @Injectable({
   providedIn: 'root'
@@ -14,10 +14,13 @@ export class ClientService {
   loading = signal<boolean>(false);
   error = signal<string | null>(null);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private loanService: LoanService) {}
 
   private getHeaders() {
-    const token = localStorage.getItem('auth_token');
+    const token = this.loanService.getAccessToken();
+    if (!token) {
+      return {};
+    }
     return {
       headers: {
         Authorization: `Bearer ${token}`

@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const loanService = inject(LoanService);
-  const token = localStorage.getItem('auth_token');
+  const token = loanService.getAccessToken();
 
   let authReq = req.clone({
     withCredentials: true
