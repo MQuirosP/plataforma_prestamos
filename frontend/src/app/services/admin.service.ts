@@ -47,6 +47,8 @@ export interface SaaSStats {
   totalCobradores: number;
   totalPrestamos: number;
   mrrEstimado?: number;
+  mrrEnRiesgo?: number;
+  mrrTrials?: number;
   alertasCobro?: {
     porVencer: number;
     vencidos: number;

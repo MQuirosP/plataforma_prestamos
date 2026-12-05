@@ -523,48 +523,90 @@ export async function getStats(req: AuthenticatedRequest, res: Response, next: N
     const totalCobradores = await prisma.user.count({ where: { rol: Role.COBRADOR } });
     const totalPrestamos = await prisma.loan.count();
     
+    const now = new Date();
+    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const prestamistas = await prisma.user.findMany({
+      where: { rol: Role.PRESTAMISTA },
+      select: {
+        plan: true,
+        suspendido: true,
+        isTrial: true,
+        paymentDate: true,
+        fechaPruebaFin: true,
+      },
+    });
+
     // Distribución de planes
-    const bronce = await prisma.user.count({ where: { rol: Role.PRESTAMISTA, plan: PlanSaaS.BRONCE } });
-    const plata = await prisma.user.count({ where: { rol: Role.PRESTAMISTA, plan: PlanSaaS.PLATA } });
-    const oro = await prisma.user.count({ where: { rol: Role.PRESTAMISTA, plan: PlanSaaS.ORO } });
-    const platino = await prisma.user.count({ where: { rol: Role.PRESTAMISTA, plan: PlanSaaS.PLATINO } });
-    const diamante = await prisma.user.count({ where: { rol: Role.PRESTAMISTA, plan: PlanSaaS.DIAMANTE } });
+    let bronce = 0;
+    let plata = 0;
+    let oro = 0;
+    let platino = 0;
+    let diamante = 0;
 
     // Precios de planes para cálculo MRR
     const { PlanManager } = await import('../services/planManager.js');
     const planConfigs = await PlanManager.getAllPlanConfigs();
-    const priceMap: Record<string, number> = {};
-    planConfigs.forEach(c => priceMap[c.plan] = Number(c.precioMensual));
-
-    const mrrEstimado = (bronce * (priceMap['BRONCE'] || 5000)) +
-                        (plata * (priceMap['PLATA'] || 7500)) +
-                        (oro * (priceMap['ORO'] || 10000)) +
-                        (platino * (priceMap['PLATINO'] || 20000)) +
-                        (diamante * (priceMap['DIAMANTE'] || 30000));
-
-    // Expiraciones / Alertas de cobro
-    const now = new Date();
-    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-
-    const porVencerCount = await prisma.user.count({
-      where: {
-        rol: Role.PRESTAMISTA,
-        paymentDate: { gte: now, lte: sevenDaysFromNow }
-      }
+    const defaultPrices: Record<string, number> = {
+      BRONCE: 5000,
+      PLATA: 7500,
+      ORO: 10000,
+      PLATINO: 20000,
+      DIAMANTE: 30000,
+    };
+    const priceMap: Record<string, number> = { ...defaultPrices };
+    planConfigs.forEach(c => {
+      priceMap[c.plan] = Number(c.precioMensual);
     });
 
-    const vencidosCount = await prisma.user.count({
-      where: {
-        rol: Role.PRESTAMISTA,
-        paymentDate: { lt: now }
+    let mrrEstimado = 0;
+    let mrrEnRiesgo = 0;
+    let mrrTrials = 0;
+    let porVencerCount = 0;
+    let vencidosCount = 0;
+
+    for (const u of prestamistas) {
+      if (u.plan === PlanSaaS.BRONCE) bronce++;
+      else if (u.plan === PlanSaaS.PLATA) plata++;
+      else if (u.plan === PlanSaaS.ORO) oro++;
+      else if (u.plan === PlanSaaS.PLATINO) platino++;
+      else if (u.plan === PlanSaaS.DIAMANTE) diamante++;
+
+      if (u.suspendido) continue;
+
+      const planPrice = priceMap[u.plan] ?? 0;
+
+      if (u.paymentDate) {
+        if (u.paymentDate >= now) {
+          // Suscripción paga activa y al día
+          mrrEstimado += planPrice;
+          if (u.paymentDate <= sevenDaysFromNow) {
+            porVencerCount++;
+          }
+        } else {
+          // Suscripción paga vencida
+          mrrEnRiesgo += planPrice;
+          vencidosCount++;
+        }
+      } else if (u.isTrial && u.fechaPruebaFin) {
+        if (u.fechaPruebaFin >= now) {
+          mrrTrials += planPrice;
+          if (u.fechaPruebaFin <= sevenDaysFromNow) {
+            porVencerCount++;
+          }
+        } else {
+          vencidosCount++;
+        }
       }
-    });
+    }
 
     return res.json({
       totalPrestamistas,
       totalCobradores,
       totalPrestamos,
       mrrEstimado,
+      mrrEnRiesgo,
+      mrrTrials,
       alertasCobro: {
         porVencer: porVencerCount,
         vencidos: vencidosCount

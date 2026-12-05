@@ -106,12 +106,12 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
             </div>
           </div>
 
-          <!-- Card 3: Ingreso Recurrente SaaS (MRR) -->
+          <!-- Card 3: Ingreso Recurrente SaaS (MRR Activo) -->
           <div (click)="showSettingsPanel.set(true)"
                title="Ver Precios e Ingresos Recurrentes"
                class="bg-industrial-dark border border-industrial-border p-3.5 rounded-xl cursor-pointer hover:border-caterpillar transition duration-150 group">
             <div class="flex items-center justify-between">
-              <span class="text-[9px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">MRR Est. SaaS</span>
+              <span class="text-[9px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">MRR Activo SaaS</span>
               <svg class="w-3.5 h-3.5 text-semantic-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
               </svg>
@@ -119,6 +119,10 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
             <div class="flex items-baseline justify-between mt-1">
               <span class="text-lg font-black text-caterpillar">₡{{ (stats()?.mrrEstimado ?? 0) | number:'1.0-0' }}</span>
               <span class="text-[9px] text-industrial-muted font-mono">/mes</span>
+            </div>
+            <div *ngIf="(stats()?.mrrEnRiesgo ?? 0) > 0 || (stats()?.mrrTrials ?? 0) > 0" class="flex flex-col gap-0.5 mt-1 text-[10px] font-mono leading-tight">
+              <span *ngIf="(stats()?.mrrEnRiesgo ?? 0) > 0" class="text-semantic-red">🚨 ₡{{ stats()?.mrrEnRiesgo | number:'1.0-0' }} vencido</span>
+              <span *ngIf="(stats()?.mrrTrials ?? 0) > 0" class="text-industrial-muted">⚡ ₡{{ stats()?.mrrTrials | number:'1.0-0' }} en demos</span>
             </div>
 
           </div>
