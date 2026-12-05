@@ -27,6 +27,16 @@ function hashToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
+function getRefreshCookieOptions(isProd: boolean, expires?: Date) {
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+    path: '/',
+    ...(expires ? { expires } : {}),
+  };
+}
+
 import { env } from '../core/env';
 
 const JWT_SECRET = env.JWT_SECRET;
@@ -109,17 +119,13 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     }
 
     const isProd = env.NODE_ENV === 'production';
-    res.cookie('refresh_token', refreshRaw, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      expires: expiresAt
-    });
+    res.cookie('refresh_token', refreshRaw, getRefreshCookieOptions(isProd, expiresAt));
 
     const activeSub = user.subscriptions[user.subscriptions.length - 1];
 
     return res.json({
       token,
+      refreshToken: refreshRaw,
       user,
       subscription: activeSub
     });
@@ -174,9 +180,10 @@ export async function changePassword(req: AuthenticatedRequest, res: Response, n
 
 export async function refresh(req: Request, res: Response, next: NextFunction) {
   const cookies = parseCookies(req);
-  const refreshToken = cookies['refresh_token'];
+  const refreshToken = cookies['refresh_token'] || (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined);
 
   if (!refreshToken) {
+    logger.warn({ hasCookieHeader: Boolean(req.headers.cookie) }, 'Refresh rejected: missing_refresh_token');
     return res.status(401).json({ error: 'Refresh token missing' });
   }
 
@@ -196,12 +203,15 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
 
     if (!tokenDb || new Date() > new Date(tokenDb.expiresAt)) {
       if (tokenDb) {
+        logger.warn({ userId: tokenDb.userId }, 'Refresh rejected: token_expired');
         // Token expirado: revocar únicamente este token
         if (isUsingMemoryStore()) {
           inMemoryStore.refreshTokens = inMemoryStore.refreshTokens.filter(t => t.id !== tokenDb.id);
         } else {
           await prisma.refreshToken.delete({ where: { id: tokenDb.id } }).catch(() => {});
         }
+      } else {
+        logger.warn('Refresh rejected: token_not_found');
       }
       return res.status(401).json({ error: 'Refresh token expired or invalid' });
     }
@@ -275,17 +285,13 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
     }
 
     const isProd = env.NODE_ENV === 'production';
-    res.cookie('refresh_token', newRefreshRaw, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      expires: newExpiresAt
-    });
+    res.cookie('refresh_token', newRefreshRaw, getRefreshCookieOptions(isProd, newExpiresAt));
 
     const activeSub = user.subscriptions ? user.subscriptions[user.subscriptions.length - 1] : null;
 
     return res.json({
       token: newAccessToken,
+      refreshToken: newRefreshRaw,
       user,
       subscription: activeSub
     });
@@ -294,7 +300,7 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
 
 export async function logout(req: Request, res: Response, next: NextFunction) {
   const cookies = parseCookies(req);
-  const refreshToken = cookies['refresh_token'];
+  const refreshToken = cookies['refresh_token'] || (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined);
 
   if (refreshToken) {
     const incomingHash = hashToken(refreshToken);
@@ -311,11 +317,7 @@ export async function logout(req: Request, res: Response, next: NextFunction) {
     }
   }
 
-  res.clearCookie('refresh_token', {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'strict'
-  });
+  res.clearCookie('refresh_token', getRefreshCookieOptions(env.NODE_ENV === 'production'));
 
   return res.json({ success: true });
 }

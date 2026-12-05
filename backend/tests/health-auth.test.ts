@@ -45,6 +45,8 @@ const mockUsers: Record<string, any> = {
   },
 };
 
+const refreshStore: Array<{ id: string; token: string; userId: string; expiresAt: Date }> = [];
+
 vi.mock('../src/services/db', () => ({
   isUsingMemoryStore: () => false,
   inMemoryStore: {
@@ -72,7 +74,27 @@ vi.mock('../src/services/db', () => ({
       }),
     },
     refreshToken: {
-      create: vi.fn(async () => ({ id: 'rt_1' })),
+      create: vi.fn(async ({ data }: any) => {
+        const record = { id: `rt_${refreshStore.length + 1}`, ...data };
+        refreshStore.push(record);
+        return record;
+      }),
+      findUnique: vi.fn(async ({ where }: any) => {
+        const found = refreshStore.find((t) => t.token === where?.token);
+        if (!found) return null;
+        return { ...found, user: mockUsers[found.userId] ?? null };
+      }),
+      delete: vi.fn(async ({ where }: any) => {
+        const idx = refreshStore.findIndex((t) => t.id === where?.id);
+        if (idx >= 0) refreshStore.splice(idx, 1);
+        return { id: where?.id };
+      }),
+      deleteMany: vi.fn(async ({ where }: any) => {
+        for (let i = refreshStore.length - 1; i >= 0; i--) {
+          if (refreshStore[i].token === where?.token) refreshStore.splice(i, 1);
+        }
+        return { count: 1 };
+      }),
     },
     loan: {
       findMany: vi.fn(async () => []),
@@ -117,13 +139,30 @@ describe('Health, 404, Auth & Kill-Switch', () => {
     expect(typeof res.body.error).toBe('string');
   });
 
-  it('POST /api/auth/login returns token for valid credentials', async () => {
-    const res = await request(app)
+  it('POST /api/auth/login returns token, refreshToken, cookie and rotates on /api/auth/refresh', async () => {
+    const loginRes = await request(app)
       .post('/api/auth/login')
       .send({ username: 'lender1', password: 'Secret123!' });
-    expect(res.status).toBe(200);
-    expect(typeof res.body.token).toBe('string');
-    expect(res.body.user.username).toBe('lender1');
+    expect(loginRes.status).toBe(200);
+    expect(typeof loginRes.body.token).toBe('string');
+    expect(typeof loginRes.body.refreshToken).toBe('string');
+    expect(loginRes.body.user.username).toBe('lender1');
+    expect(loginRes.headers['set-cookie']?.[0]).toContain('refresh_token=');
+
+    const firstRefreshToken = loginRes.body.refreshToken;
+    const refreshRes = await request(app)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: firstRefreshToken });
+    expect(refreshRes.status).toBe(200);
+    expect(typeof refreshRes.body.token).toBe('string');
+    expect(typeof refreshRes.body.refreshToken).toBe('string');
+    expect(refreshRes.body.refreshToken).not.toBe(firstRefreshToken);
+
+    // Reusing rotated token must fail with 401
+    const reuseRes = await request(app)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: firstRefreshToken });
+    expect(reuseRes.status).toBe(401);
   });
 
   it('GET /api/loans without Authorization returns 401', async () => {

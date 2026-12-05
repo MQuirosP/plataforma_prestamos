@@ -1,7 +1,7 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom, BehaviorSubject, Observable, from, throwError } from 'rxjs';
-import { map, catchError, filter, take } from 'rxjs/operators';
+import { firstValueFrom, Observable, from } from 'rxjs';
+import { finalize, shareReplay } from 'rxjs/operators';
 
 export enum Role {
   ADMIN = 'ADMIN',
@@ -184,7 +184,10 @@ export class LoanService {
   }
 
   private getHeaders() {
-    const token = localStorage.getItem('auth_token') || 'lender@caterpillar-saas.com';
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      return {};
+    }
     return {
       headers: {
         Authorization: `Bearer ${token}`
@@ -202,45 +205,35 @@ export class LoanService {
     }
   }
 
-  private isRefreshing = false;
-  private refreshTokenSubject = new BehaviorSubject<string | null>(null);
+  private refreshInFlight$: Observable<string> | null = null;
 
   refreshTokenObservable(): Observable<string> {
-    if (!this.isRefreshing) {
-      this.isRefreshing = true;
-      this.refreshTokenSubject.next(null);
-
-      return from(this.refreshToken()).pipe(
-        map(token => {
-          this.isRefreshing = false;
-          this.refreshTokenSubject.next(token);
-          return token;
-        }),
-        catchError(err => {
-          this.isRefreshing = false;
-          this.refreshTokenSubject.next(null);
-          return throwError(() => err);
+    if (!this.refreshInFlight$) {
+      this.refreshInFlight$ = from(this.refreshToken()).pipe(
+        shareReplay(1),
+        finalize(() => {
+          this.refreshInFlight$ = null;
         })
       );
-    } else {
-      return this.refreshTokenSubject.pipe(
-        filter(token => token !== null),
-        take(1)
-      ) as Observable<string>;
     }
+    return this.refreshInFlight$;
   }
 
   async refreshToken(): Promise<string> {
     try {
+      const fallbackRefreshToken = localStorage.getItem('auth_refresh_token');
       const res = await firstValueFrom(
-        this.http.post<{ token: string; user: any; subscription: any }>(
+        this.http.post<{ token: string; refreshToken?: string; user: any; subscription: any }>(
           `${this.apiUrl}/auth/refresh`,
-          {},
+          fallbackRefreshToken ? { refreshToken: fallbackRefreshToken } : {},
           { withCredentials: true }
         )
       );
       if (res && res.token) {
         localStorage.setItem('auth_token', res.token);
+        if (res.refreshToken) {
+          localStorage.setItem('auth_refresh_token', res.refreshToken);
+        }
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isExpired.set(res.subscription?.tipo === 'EXPIRED');
@@ -261,7 +254,7 @@ export class LoanService {
     this.error.set(null);
     try {
       const res = await firstValueFrom(
-        this.http.post<{ token: string; user: any; subscription: any }>(
+        this.http.post<{ token: string; refreshToken?: string; user: any; subscription: any }>(
           `${this.apiUrl}/auth/login`,
           { username, password },
           { withCredentials: true }
@@ -270,6 +263,9 @@ export class LoanService {
 
       if (res && res.token) {
         localStorage.setItem('auth_token', res.token);
+        if (res.refreshToken) {
+          localStorage.setItem('auth_refresh_token', res.refreshToken);
+        }
         localStorage.setItem('auth_user', JSON.stringify(res.user));
         this.currentUser.set(res.user);
         this.isNewUser.set(false);
@@ -287,16 +283,22 @@ export class LoanService {
   }
 
   async logout(notifyBackend = true) {
+    const fallbackRefreshToken = localStorage.getItem('auth_refresh_token');
     if (notifyBackend) {
       try {
         await firstValueFrom(
-          this.http.post<any>(`${this.apiUrl}/auth/logout`, {}, { withCredentials: true })
+          this.http.post<any>(
+            `${this.apiUrl}/auth/logout`,
+            fallbackRefreshToken ? { refreshToken: fallbackRefreshToken } : {},
+            { withCredentials: true }
+          )
         );
       } catch (err) {
         console.warn('Failed to notify backend of logout:', err);
       }
     }
     localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_refresh_token');
     localStorage.removeItem('auth_user');
     this.currentUser.set(null);
     this.isLoggedIn.set(false);
