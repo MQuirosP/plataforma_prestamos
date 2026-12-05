@@ -1,21 +1,25 @@
 <app-toast></app-toast>
 
 <!-- Impersonation Return Banner (Desktop only) -->
-<div *ngIf="loanService.currentUser()?.isImpersonating" class="hidden md:flex fixed bottom-6 right-4 z-50 flex-col items-end gap-1.5">
-  <!-- Context badge showing who is being impersonated -->
-  <div class="bg-industrial-dark border border-caterpillar/40 text-white text-[9px] font-mono px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5">
-    <span class="w-1.5 h-1.5 rounded-full bg-caterpillar animate-pulse inline-block"></span>
-    <span class="text-industrial-muted">Viendo como:</span>
-    <span class="text-caterpillar font-bold">{{ loanService.currentUser()?.nombre }}</span>
-    <span class="text-[8px] text-industrial-muted uppercase ml-0.5">({{ loanService.currentUser()?.rol }})</span>
+<div *ngIf="loanService.currentUser()?.isImpersonating" class="hidden md:block fixed bottom-6 inset-x-0 z-50 pointer-events-none">
+  <div class="max-w-4xl mx-auto px-4 flex justify-end">
+    <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+      <!-- Context badge showing who is being impersonated -->
+      <div class="bg-industrial-dark border border-caterpillar/40 text-white text-[9px] font-mono px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-caterpillar animate-pulse inline-block"></span>
+        <span class="text-industrial-muted">Viendo como:</span>
+        <span class="text-caterpillar font-bold">{{ loanService.currentUser()?.nombre }}</span>
+        <span class="text-[8px] text-industrial-muted uppercase ml-0.5">({{ loanService.currentUser()?.rol }})</span>
+      </div>
+      <!-- Return button -->
+      <button (click)="returnToAdmin()" class="bg-semantic-red text-white px-4 py-3 rounded-full shadow-2xl font-black uppercase text-xs hover:bg-red-600 transition flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Volver a Admin
+      </button>
+    </div>
   </div>
-  <!-- Return button -->
-  <button (click)="returnToAdmin()" class="bg-semantic-red text-white px-4 py-3 rounded-full shadow-2xl font-black uppercase text-xs hover:bg-red-600 transition flex items-center gap-2">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-    </svg>
-    Volver a Admin
-  </button>
 </div>
 
 <app-login *ngIf="!loanService.isLoggedIn()"></app-login>
