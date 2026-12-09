@@ -425,6 +425,11 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                   </div>
                 </div>
               </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Observaciones (Opcional)</label>
+                <textarea [(ngModel)]="newTenant.observaciones" name="observaciones" rows="2" placeholder="Notas internas sobre este prestamista..."
+                          class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm focus:outline-none focus:border-caterpillar resize-none"></textarea>
+              </div>
             </div>
             <button type="submit" [disabled]="loading()" class="w-full bg-caterpillar text-industrial-black font-black uppercase text-xs py-3.5 rounded-lg mt-4 hover:bg-caterpillar-dark transition">
               {{ loading() ? 'Creando...' : 'Crear Prestamista' }}
@@ -1036,7 +1041,8 @@ export class AdminComponent implements OnInit {
     password: '',
     email: '',
     telefono: '+506 ',
-    plan: 'BRONCE'
+    plan: 'BRONCE',
+    observaciones: ''
   };
 
   confirmModalConfig = signal<{ title: string; message: string; danger?: boolean; action: () => void } | null>(null);
@@ -1427,7 +1433,7 @@ export class AdminComponent implements OnInit {
     try {
       await this.adminService.createTenant(this.newTenant);
       this.toastService.success('Prestamista creado exitosamente');
-      this.newTenant = { nombre: '', username: '', password: '', email: '', telefono: '+506 ', plan: 'BRONCE' };
+      this.newTenant = { nombre: '', username: '', password: '', email: '', telefono: '+506 ', plan: 'BRONCE', observaciones: '' };
       this.activeTab.set('tenants');
       await this.loadData();
     } catch (err: any) {

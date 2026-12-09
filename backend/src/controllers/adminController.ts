@@ -69,11 +69,14 @@ export async function getTenants(req: AuthenticatedRequest, res: Response, next:
 // 2. Crear un nuevo Prestamista (Tenant)
 export async function createTenant(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (req.user?.rol !== Role.ADMIN) return res.status(403).json({ error: 'Denegado' });
-  const { nombre, username, password, email, telefono, plan } = req.body;
+  const { nombre, username, password, email, telefono, plan, observaciones } = req.body;
 
   const cleanNombre = sanitizeString(nombre, 100);
   const cleanUsername = sanitizeUsername(username);
   const cleanTelefono = sanitizePhone(telefono);
+  const cleanObservaciones = observaciones && String(observaciones).trim()
+    ? sanitizeString(observaciones, 1000)
+    : null;
 
   if (!cleanUsername || cleanUsername.length < 3) {
     return res.status(400).json({ error: 'Username no es válido (mínimo 3 caracteres, sin espacios ni caracteres especiales).' });
@@ -109,6 +112,7 @@ export async function createTenant(req: AuthenticatedRequest, res: Response, nex
         telefono: cleanTelefono || `${defaultCountryCode}00000000`,
         rol: Role.PRESTAMISTA,
         plan: plan || PlanSaaS.BRONCE,
+        observaciones: cleanObservaciones,
         isTrial: true,
         fechaPruebaFin
       }

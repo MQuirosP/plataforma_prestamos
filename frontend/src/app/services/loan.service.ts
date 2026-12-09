@@ -182,9 +182,7 @@ export class LoanService {
   private accessToken: string | null = null;
   private adminBackupToken: string | null = null;
 
-  constructor(private http: HttpClient) {
-    void this.checkSession();
-  }
+  constructor(private http: HttpClient) {}
 
   getAccessToken(): string | null {
     return this.accessToken;
@@ -213,7 +211,7 @@ export class LoanService {
     };
   }
 
-  private async checkSession() {
+  async initSession(): Promise<void> {
     // Clean up any legacy JWTs left in localStorage from older builds
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_refresh_token');
@@ -224,8 +222,8 @@ export class LoanService {
       this.currentUser.set(JSON.parse(user));
       this.isLoggedIn.set(true);
       try {
-        await this.refreshToken();
-        await this.loadLoans();
+        await firstValueFrom(this.refreshTokenObservable());
+        void this.loadLoans();
       } catch {
         // refreshToken() already handles logout(false) when session is invalid
       }
