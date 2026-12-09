@@ -760,7 +760,7 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
         </div>
 
         <div>
-          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Username (No editable)</label>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Username</label>
           <input type="text" [value]="'@' + (editingTenant()?.username || '')" disabled
                  class="w-full bg-industrial-surface/50 border border-industrial-border/50 rounded-lg p-2.5 text-industrial-muted text-sm font-mono cursor-not-allowed">
         </div>
