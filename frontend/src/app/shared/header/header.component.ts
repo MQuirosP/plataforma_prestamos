@@ -16,7 +16,7 @@ import { AdminService } from '../../services/admin.service';
             <h1 class="text-sm font-black text-white leading-none tracking-tight uppercase cursor-pointer" (click)="goHome.emit()">
               {{ loanService.settings()?.nombreNegocio || 'CAT-LOAN' }}
             </h1>
-            <p class="text-[9px] text-caterpillar uppercase tracking-wider font-mono mt-0.5">CONSOLE</p>
+            <p class="text-[9px] text-caterpillar uppercase tracking-wider font-mono mt-0.5">Consola</p>
           </div>
         </div>
 

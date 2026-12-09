@@ -116,7 +116,7 @@ import { ToastService } from '../services/toast.service';
                       <img [src]="doc.url" class="w-full h-24 object-cover cursor-pointer" (click)="openPreview(doc.url)">
                       <div class="absolute bottom-0 left-0 right-0 bg-industrial-black/80 backdrop-blur-sm p-1 flex justify-between items-center">
                          <span class="text-[8px] font-mono text-white px-1 truncate">{{ doc.tipo }}</span>
-                         <button type="button" (click)="deleteDocument(doc.id)" class="text-semantic-red hover:text-white p-1" title="Eliminar foto">
+                         <button type="button" (click)="requestDeleteDocument(doc.id)" class="text-semantic-red hover:bg-red-900/40 rounded p-1 transition" title="Eliminar foto">
                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                          </button>
                       </div>
@@ -200,6 +200,29 @@ import { ToastService } from '../services/toast.service';
       </button>
       <img [src]="previewUrl" class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-industrial-border">
     </div>
+
+    <!-- Delete Document Confirmation Modal -->
+    <div *ngIf="confirmDeleteDocId()" class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-sm shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
+        <h3 class="text-white font-black uppercase tracking-tight text-lg mt-2 mb-2">
+          Eliminar Documento
+        </h3>
+        <p class="text-sm text-industrial-muted mb-6">
+          ¿Estás seguro de eliminar este documento? Esta acción no se puede deshacer.
+        </p>
+        <div class="flex gap-3">
+          <button type="button" (click)="confirmDeleteDocId.set(null)"
+                  class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-2.5 px-4 rounded-lg transition uppercase tracking-wider">
+            Cerrar y volver
+          </button>
+          <button type="button" (click)="confirmDeleteDocument()"
+                  class="flex-1 bg-semantic-red hover:bg-red-600 text-white text-xs font-black uppercase py-2.5 px-4 rounded-lg shadow transition">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
   `
 })
 export class ClientProfileComponent implements OnInit {
@@ -216,6 +239,7 @@ export class ClientProfileComponent implements OnInit {
   activeTab: 'perfil' | 'prestamos' = 'perfil';
   saving = signal(false);
   uploading = signal(false);
+  confirmDeleteDocId = signal<string | null>(null);
   previewUrl: string | null = null;
   clientLoans: Loan[] = [];
 
@@ -297,8 +321,14 @@ export class ClientProfileComponent implements OnInit {
     }
   }
 
-  async deleteDocument(docId: string) {
-    if (!confirm('¿Estás seguro de eliminar este documento?')) return;
+  requestDeleteDocument(docId: string) {
+    this.confirmDeleteDocId.set(docId);
+  }
+
+  async confirmDeleteDocument() {
+    const docId = this.confirmDeleteDocId();
+    if (!docId) return;
+    this.confirmDeleteDocId.set(null);
     try {
       await this.clientService.deleteClientDocument(this.client.id, docId);
       this.client.documents = this.client.documents?.filter(d => d.id !== docId);

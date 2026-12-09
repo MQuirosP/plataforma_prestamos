@@ -143,7 +143,7 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
                 <h3 class="text-base font-black text-white uppercase tracking-tight">ACTIVIDAD: {{ selectedCobradorLogs?.nombre }}</h3>
                 <p class="text-[10px] text-caterpillar font-mono uppercase">&#64;{{ selectedCobradorLogs?.username }}</p>
               </div>
-              <button (click)="showLogsModal.set(false)" class="text-industrial-muted hover:text-white p-1 rounded-lg transition">
+              <button (click)="showLogsModal.set(false)" class="text-industrial-muted hover:text-caterpillar p-1 rounded-lg transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
@@ -179,8 +179,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
             </div>
 
             <div class="pt-2">
-              <button (click)="showLogsModal.set(false)" class="w-full bg-industrial-surface border border-industrial-border hover:bg-industrial-border text-white font-bold py-2.5 px-4 rounded-lg text-xs uppercase tracking-tight transition">
-                Cerrar
+              <button (click)="showLogsModal.set(false)" class="w-full bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar font-bold py-2.5 px-4 rounded-lg text-xs uppercase tracking-tight transition">
+                Cerrar y volver
               </button>
             </div>
           </div>
@@ -200,7 +200,7 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
                 <h3 class="text-base font-black text-white uppercase tracking-tight">CREAR NUEVO COBRADOR</h3>
                 <p class="text-[10px] text-caterpillar font-mono uppercase">AGREGAR INTEGRANTE AL EQUIPO</p>
               </div>
-              <button (click)="showAddModal.set(false)" class="text-industrial-muted hover:text-white p-1 rounded-lg transition">
+              <button (click)="showAddModal.set(false)" class="text-industrial-muted hover:text-caterpillar p-1 rounded-lg transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>

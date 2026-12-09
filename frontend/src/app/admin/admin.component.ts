@@ -510,8 +510,8 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
           </p>
           
           <div class="flex gap-3">
-            <button (click)="closeConfirmModal()" class="flex-1 bg-industrial-surface border border-industrial-border hover:bg-industrial-border text-white text-xs font-bold py-3 rounded-lg transition duration-150">
-              Cancelar
+            <button (click)="closeConfirmModal()" class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-3 rounded-lg transition duration-150">
+              Cerrar y volver
             </button>
             <button (click)="executeConfirmAction()" [ngClass]="confirmModalConfig()?.danger ? 'bg-semantic-red hover:bg-red-600' : 'bg-caterpillar hover:bg-caterpillar-dark text-industrial-black'" class="flex-1 font-black uppercase text-xs tracking-wider py-3 rounded-lg transition duration-150">
               Confirmar
@@ -731,7 +731,7 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
       
       <div class="flex gap-3">
         <button (click)="closeEditPhoneModal()" [disabled]="isSavingPhone()" class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-3 rounded-lg transition duration-150 uppercase tracking-wider">
-          Cerrar
+          Cerrar y volver
         </button>
         <button (click)="submitEditPhone()" [disabled]="isSavingPhone()" class="flex-1 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black font-black uppercase text-xs tracking-wider py-3 rounded-lg transition duration-150">
           {{ isSavingPhone() ? 'Guardando...' : 'Guardar Cambios' }}

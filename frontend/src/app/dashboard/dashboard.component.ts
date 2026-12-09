@@ -17,7 +17,7 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
     <div class="min-h-full bg-industrial-black text-industrial-light pb-24 font-sans select-none">
 
       <!-- Main Layout container -->
-      <main class="max-w-md mx-auto px-4 mt-6">
+      <main class="max-w-md md:max-w-xl mx-auto px-4 mt-6">
         
         <!-- KPI Cards Grid (Skeleton during loading) -->
         <section *ngIf="loanService.loading()" class="grid grid-cols-3 gap-3 mb-6 animate-pulse">
@@ -311,8 +311,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                                      (abonoMonto === preset.amount && (!preset.tipoPago || abonoTipoPago === preset.tipoPago)
                                         ? 'bg-caterpillar text-industrial-black border-caterpillar shadow-md font-black' 
                                         : (preset.highlight 
-                                            ? 'bg-amber-950/50 border-amber-500/60 text-amber-400 hover:border-caterpillar hover:text-white' 
-                                            : 'bg-industrial-surface border-industrial-border text-industrial-muted hover:border-caterpillar/50 hover:text-white'))">
+                                            ? 'bg-amber-950/50 border-amber-500/60 text-amber-400 hover:border-caterpillar hover:text-caterpillar' 
+                                            : 'bg-industrial-surface border-industrial-border text-industrial-muted hover:border-caterpillar/50 hover:text-caterpillar'))">
                       <span>{{ preset.label }}</span>
                       <span [class]="(abonoMonto === preset.amount && (!preset.tipoPago || abonoTipoPago === preset.tipoPago)) ? 'text-industrial-black font-black' : 'text-semantic-emerald font-black'">
                         ({{ loanService.settings()?.monedaSimbolo || '₡' }}{{ preset.amount | number:'1.0-0' }})

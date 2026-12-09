@@ -24,7 +24,7 @@ import { DateFieldComponent } from '../shared/date-field/date-field.component';
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2 pb-3 border-b border-industrial-border/60">
             <div>
               <h1 class="text-lg font-bold text-white leading-tight tracking-tight uppercase">Configuración</h1>
-              <p class="text-[10px] text-caterpillar uppercase tracking-wider font-mono">CAT-LOAN SETTINGS</p>
+              <p class="text-[10px] text-caterpillar uppercase tracking-wider font-mono">Ajustes del Negocio</p>
             </div>
             
             <button type="button" (click)="goBack.emit()"

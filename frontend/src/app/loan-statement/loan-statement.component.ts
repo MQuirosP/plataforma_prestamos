@@ -375,7 +375,7 @@ import { ShareService } from '../services/share.service';
         <div class="flex gap-3 w-full max-w-sm">
           <button (click)="showExportModal.set(false)" [disabled]="isExporting"
                   class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-3.5 rounded-xl transition duration-150 uppercase tracking-wider">
-            Cancelar
+            Cerrar y volver
           </button>
           <button (click)="exportAndShare('exportable-statement', false)" [disabled]="isExporting"
                   class="flex-[2] bg-caterpillar hover:bg-caterpillar-dark text-industrial-black font-black uppercase text-xs tracking-wider py-3.5 rounded-xl transition shadow-xl flex items-center justify-center gap-2">
@@ -425,7 +425,7 @@ import { ShareService } from '../services/share.service';
           </div>
 
           <div class="flex gap-2">
-            <button (click)="closeReceipt()" class="flex-1 bg-industrial-surface border border-industrial-border text-white text-xs font-bold py-2.5 rounded-lg uppercase">Cerrar</button>
+            <button (click)="closeReceipt()" class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-2.5 rounded-lg uppercase transition">Cerrar y volver</button>
             <button (click)="exportAndShare('receipt-card', true)" [disabled]="isExporting" class="flex-1 bg-caterpillar text-industrial-black text-xs font-black py-2.5 rounded-lg uppercase">
               {{ isExporting ? 'Generando...' : 'Compartir' }}
             </button>
