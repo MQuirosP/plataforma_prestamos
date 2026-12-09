@@ -597,7 +597,7 @@ export class LoanService {
               balancePendiente = Math.max(0, Number(loan.montoOriginal) + Number(loan.multasAcumuladas || 0) - totalAbonadoCapital);
               cuotaActual = Math.floor(totalAbonadoRenta / Number(loan.cuotaSemanal));
             } else {
-              const totalAbonado = updatedPayments.filter(p => p.tipoPago !== 'CONDONACION_MORA').reduce((sum, p) => sum + Number(p.montoAbonado), 0);
+              const totalAbonado = updatedPayments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p) => sum + Number(p.montoAbonado), 0);
               balancePendiente = Math.max(0, Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0) - totalAbonado);
               const totalCuotasEstimadas = Math.ceil(Number(loan.totalAPagar) / Number(loan.cuotaSemanal));
               const numCuotasAbonadas = Math.floor(totalAbonado / Number(loan.cuotaSemanal));

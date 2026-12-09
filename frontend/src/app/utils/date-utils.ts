@@ -123,14 +123,14 @@ export function getDueDateListFrontend(
 }
 
 /**
- * Formats next payment date string in Spanish (e.g. "Hoy (Sáb, 18 jul)", "Mañana (Dom, 19 jul)", "Vencido (Sáb, 18 jul)", or "Sáb, 15 ago")
+ * Computes the next unpaid due date (`YYYY-MM-DD`) and day difference relative to today.
  */
-export function formatNextPaymentDate(
+export function getNextDueDateInfo(
   loan: any,
   timezone: string = 'America/Costa_Rica',
   diasMinimos: number = 3
-): string {
-  if (!loan || !loan.fechaInicio) return '';
+): { targetStr: string; diffDays: number } | null {
+  if (!loan || !loan.fechaInicio) return null;
 
   const startStr = getDateStringInTimezone(loan.fechaInicio, timezone);
   const todayStr = getDateStringInTimezone(new Date(), timezone);
@@ -149,7 +149,7 @@ export function formatNextPaymentDate(
     numCuotasAbonadas = cuotaAmount > 0 ? Math.floor(totalRenta / cuotaAmount) : 0;
   } else {
     const totalAbonado = payments
-      .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA')
+      .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA')
       .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
     numCuotasAbonadas = cuotaAmount > 0 ? Math.floor(totalAbonado / cuotaAmount) : 0;
     totalCuotasEstimadas = cuotaAmount > 0 ? Math.ceil(Number(loan.totalAPagar || 0) / cuotaAmount) : 1;
@@ -169,7 +169,7 @@ export function formatNextPaymentDate(
     current.setUTCDate(current.getUTCDate() + targetIdx * 7);
   } else if (freq === 'QUINCENAL') {
     const isBiweekly = loan.diaCobro === 2 || loan.diaCobro === 5;
-    
+
     if (isBiweekly) {
       const targetWeekday = loan.diaCobro;
       const startWeekday = getWeekdayInTimezone(startStr, timezone);
@@ -189,7 +189,7 @@ export function formatNextPaymentDate(
         }
         current.setUTCDate(current.getUTCDate() + 1);
       }
-      
+
       for (let i = 0; i < targetIdx; i++) {
         do {
           current.setUTCDate(current.getUTCDate() + 1);
@@ -211,11 +211,43 @@ export function formatNextPaymentDate(
   }
 
   const targetStr = getDateStringInTimezone(current, timezone);
-
-  // Compute diff in days
   const todayUtc = new Date(`${todayStr}T00:00:00.000Z`).getTime();
   const targetUtc = new Date(`${targetStr}T00:00:00.000Z`).getTime();
   const diffDays = Math.round((targetUtc - todayUtc) / (1000 * 60 * 60 * 24));
+
+  return { targetStr, diffDays };
+}
+
+/**
+ * Classifies a loan into 'ATRASADO', 'HOY', or 'AL_DIA' based on due schedule and pending fines.
+ */
+export function getLoanPortfolioStatus(
+  loan: any,
+  timezone: string = 'America/Costa_Rica',
+  diasMinimos: number = 3
+): 'ATRASADO' | 'HOY' | 'AL_DIA' {
+  const hasMulta = Number(loan?.multasAcumuladas || 0) > 0;
+  if (hasMulta) return 'ATRASADO';
+
+  const info = getNextDueDateInfo(loan, timezone, diasMinimos);
+  if (!info) return 'AL_DIA';
+  if (info.diffDays < 0) return 'ATRASADO';
+  if (info.diffDays === 0) return 'HOY';
+  return 'AL_DIA';
+}
+
+/**
+ * Formats next payment date string in Spanish (e.g. "Hoy (Sáb, 18 jul)", "Mañana (Dom, 19 jul)", "Vencido (Sáb, 18 jul)", or "Sáb, 15 ago")
+ */
+export function formatNextPaymentDate(
+  loan: any,
+  timezone: string = 'America/Costa_Rica',
+  diasMinimos: number = 3
+): string {
+  const info = getNextDueDateInfo(loan, timezone, diasMinimos);
+  if (!info) return '';
+
+  const { targetStr, diffDays } = info;
 
   // Format label
   const dParts = targetStr.split('-');

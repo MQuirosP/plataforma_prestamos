@@ -67,7 +67,7 @@ export async function updatePenaltiesForTenant(prestamistaId: string) {
   }
 }
 
-function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrimerCobro: number = 3, timezone: string = 'America/Costa_Rica') {
+export function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrimerCobro: number = 3, timezone: string = 'America/Costa_Rica') {
 
   if (!loan.fineAmount || !loan.fineFrequency || Number(loan.fineAmount) <= 0) {
     return { multasAcumuladas: Number(loan.multasAcumuladas || 0) };
@@ -87,7 +87,9 @@ function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrimerCobro
     const totalAbonadoRenta = payments.filter((p: any) => p.tipoPago === 'CUOTA_RENTA').reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
     numCuotasAbonadas = Math.floor(totalAbonadoRenta / cuotaAmount);
   } else {
-    const totalAbonado = payments.filter((p: any) => p.tipoPago !== 'CONDONACION_MORA').reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
+    const totalAbonado = payments
+      .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA')
+      .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
     numCuotasAbonadas = Math.floor(totalAbonado / cuotaAmount);
   }
 
@@ -126,8 +128,11 @@ function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrimerCobro
     }
   }
 
+  const totalMoraPagada = payments
+    .filter((p: any) => p.tipoPago === 'PAGO_MORA')
+    .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
   const condonado = Number(loan.montoCondonado || 0);
-  const finalPenalties = Math.max(0, penalties - condonado);
+  const finalPenalties = Math.max(0, penalties - condonado - totalMoraPagada);
   loan.multasAcumuladas = finalPenalties;
   return { multasAcumuladas: finalPenalties };
 }

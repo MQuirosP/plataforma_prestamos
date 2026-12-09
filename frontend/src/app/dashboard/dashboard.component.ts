@@ -7,7 +7,7 @@ import { ShareService } from '../services/share.service';
 
 import { AdminService } from '../services/admin.service';
 import { NumericStepperComponent } from '../shared/numeric-stepper/numeric-stepper.component';
-import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, getDueDateListFrontend } from '../utils/date-utils';
+import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, getDueDateListFrontend, getLoanPortfolioStatus } from '../utils/date-utils';
 
 @Component({
   selector: 'app-dashboard',
@@ -903,7 +903,8 @@ export class DashboardComponent implements OnInit {
 
   recalculateCounts() {
     const list = this.loans();
-    const today = this.currentWeekday;
+    const tz = this.loanService.settings()?.timezone || 'America/Costa_Rica';
+    const diasMinimos = this.loanService.settings()?.diasMinimosPrimerCobro ?? 3;
 
     let atrasados = 0;
     let hoy = 0;
@@ -912,27 +913,10 @@ export class DashboardComponent implements OnInit {
     list.forEach(l => {
       if (l.estado === LoanStatus.PAID) return;
 
-      const isAlquiler = l.modalidad === LoanModalidad.ALQUILER;
-      const freq = l.frecuenciaPago || LoanFrecuencia.SEMANAL;
-      const daysPerPeriod = freq === LoanFrecuencia.SEMANAL ? 7 : freq === LoanFrecuencia.QUINCENAL ? 15 : 30;
-      
-      const periodsActive = Math.max(0, Math.floor((Date.now() - new Date(l.fechaInicio).getTime()) / (daysPerPeriod * 24 * 60 * 60 * 1000)));
-      let isAtrasado = false;
-
-      const hasMulta = Number(l.multasAcumuladas || 0) > 0;
-
-      if (isAlquiler) {
-        const rentPaymentsTotal = l.payments.filter(p => p.tipoPago === PaymentTipo.CUOTA_RENTA).reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-        isAtrasado = hasMulta || (rentPaymentsTotal < (Number(l.cuotaSemanal) * periodsActive));
-      } else {
-        const paymentsTotal = l.payments.filter(p => p.tipoPago !== PaymentTipo.CONDONACION_MORA).reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-        isAtrasado = hasMulta || (paymentsTotal < (Number(l.cuotaSemanal) * periodsActive));
-      }
-
-
-      if (isAtrasado) {
+      const status = getLoanPortfolioStatus(l, tz, diasMinimos);
+      if (status === 'ATRASADO') {
         atrasados++;
-      } else if (l.diaCobro === today) {
+      } else if (status === 'HOY') {
         hoy++;
       } else {
         aldia++;
@@ -970,33 +954,17 @@ export class DashboardComponent implements OnInit {
         return false;
       }
 
-      const isAlquiler = l.modalidad === LoanModalidad.ALQUILER;
-      const freq = l.frecuenciaPago || LoanFrecuencia.SEMANAL;
-      const daysPerPeriod = freq === LoanFrecuencia.SEMANAL ? 7 : freq === LoanFrecuencia.QUINCENAL ? 15 : 30;
-      
-      const periodsActive = Math.max(0, Math.floor((Date.now() - new Date(l.fechaInicio).getTime()) / (daysPerPeriod * 24 * 60 * 60 * 1000)));
-      const hasMulta = Number(l.multasAcumuladas || 0) > 0;
-      let isAtrasado = false;
-
-      if (isAlquiler) {
-        const rentPaymentsTotal = l.payments.filter(p => p.tipoPago === PaymentTipo.CUOTA_RENTA).reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-        isAtrasado = hasMulta || (rentPaymentsTotal < (Number(l.cuotaSemanal) * periodsActive));
-      } else {
-        const paymentsTotal = l.payments.filter(p => p.tipoPago !== PaymentTipo.CONDONACION_MORA).reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-        isAtrasado = hasMulta || (paymentsTotal < (Number(l.cuotaSemanal) * periodsActive));
-      }
-
-
-
-      const isHoy = l.diaCobro === today;
+      const tz = this.loanService.settings()?.timezone || 'America/Costa_Rica';
+      const diasMinimos = this.loanService.settings()?.diasMinimosPrimerCobro ?? 3;
+      const status = getLoanPortfolioStatus(l, tz, diasMinimos);
 
       if (this.activeTab() === 'atrasados') {
-        return isAtrasado;
+        return status === 'ATRASADO';
       }
       if (this.activeTab() === 'hoy') {
-        return !isAtrasado && isHoy;
+        return status === 'HOY';
       }
-      return !isAtrasado && !isHoy;
+      return status === 'AL_DIA';
     });
   }
 
@@ -1234,7 +1202,7 @@ export class DashboardComponent implements OnInit {
         const todayStr = getDateStringInTimezone(new Date(), tz);
         const startStr = getDateStringInTimezone(loan.fechaInicio, tz);
         const totalPaid = payments
-          .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA')
+          .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA')
           .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
         const numAbonadas = cuota > 0 ? Math.floor(totalPaid / cuota) : 0;
         const dueDates = getDueDateListFrontend(startStr, todayStr, loan.frecuenciaPago || 'SEMANAL', Number(loan.diaCobro || 1));
@@ -1312,14 +1280,19 @@ export class DashboardComponent implements OnInit {
 
     try {
       const loan = this.selectedLoanForAbono;
-      const moraAmount = this.activePresetMoraAmount;
-      // Amount going to installments only (excludes the mora portion)
-      const cuotasAmount = this.abonoMonto - moraAmount;
+      const pendingMora = Number(loan.multasAcumuladas || 0);
+      // Financial waterfall: cover pending mora first, then apply remainder to installments/capital
+      const moraAmount =
+        this.activePresetMoraAmount > 0
+          ? this.activePresetMoraAmount
+          : Math.min(this.abonoMonto, pendingMora);
+      const cuotasAmount = Math.max(0, this.abonoMonto - moraAmount);
 
-      // Step 1: If preset includes mora, pay it using PAGO_MORA so it counts for caja and clears multasAcumuladas
-      // and the mora is NOT counted toward cuota progress.
+      // Step 1: Pay mora first using PAGO_MORA so it counts for caja and clears multasAcumuladas
+      // without advancing installment progress.
+      let moraPayment = null;
       if (moraAmount > 0) {
-        await this.loanService.addPayment(
+        moraPayment = await this.loanService.addPayment(
           loan.id,
           moraAmount,
           this.abonoNotas || 'Pago de mora atrasada',
@@ -1328,13 +1301,12 @@ export class DashboardComponent implements OnInit {
         );
       }
 
-      // Step 2: Register the installment payment (cuotas only)
-      const paymentAmount = moraAmount > 0 ? cuotasAmount : this.abonoMonto;
+      // Step 2: Register the remainder as an installment/capital payment
       let newPayment = null;
-      if (paymentAmount > 0) {
+      if (cuotasAmount > 0) {
         newPayment = await this.loanService.addPayment(
           loan.id,
-          paymentAmount,
+          cuotasAmount,
           this.abonoNotas,
           this.abonoMetodoPago,
           loan.modalidad === 'ALQUILER' ? (this.abonoTipoPago as any) : undefined
@@ -1346,15 +1318,17 @@ export class DashboardComponent implements OnInit {
       this.lastReceiptMoraAmount.set(moraAmount);
       this.recalculateCounts();
       this.toastService.success(
-        moraAmount > 0
-          ? 'Cuotas y mora registradas correctamente'
-          : 'Abono registrado correctamente'
+        moraAmount > 0 && cuotasAmount > 0
+          ? 'Mora y abono registrados correctamente'
+          : moraAmount > 0
+            ? 'Mora registrada correctamente'
+            : 'Abono registrado correctamente'
       );
 
       const updated = this.loans().find(l => l.id === loan.id);
       if (updated) {
         this.selectedStatementLoan = updated;
-        this.lastPayment.set(newPayment);
+        this.lastPayment.set(newPayment || moraPayment);
         this.showAsReceipt.set(true);
         this.showStatementModal.set(true);
       }
