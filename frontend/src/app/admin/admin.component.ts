@@ -235,6 +235,15 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002 2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
                       </svg>
                     </button>
+                    <button
+                      (click)="openEditTenantModal(tenant)"
+                      title="Editar Prestamista"
+                      class="text-industrial-muted hover:text-caterpillar transition p-0.5 rounded hover:bg-industrial-surface"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 mt-0.5">
@@ -727,6 +736,63 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
     </div>
   </div>
 
+  <!-- EDIT TENANT MODAL -->
+  <div *ngIf="editingTenant()" class="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-md shadow-2xl relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
+
+      <h3 class="text-white font-black uppercase tracking-tight text-lg mt-2 mb-1">
+        Editar Prestamista
+      </h3>
+      <p class="text-industrial-muted text-xs mb-4">
+        Actualiza los datos de acceso y contacto de este cliente.
+      </p>
+
+      <form (submit)="submitEditTenant($event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Nombre</label>
+          <input type="text" [(ngModel)]="editTenantForm.nombre" name="editNombre" required
+                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Username</label>
+          <input type="text" [(ngModel)]="editTenantForm.username" name="editUsername" required
+                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm font-mono focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Correo Electrónico (Opcional)</label>
+          <input type="email" [(ngModel)]="editTenantForm.email" name="editEmail"
+                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Teléfono (WhatsApp)</label>
+          <input type="tel" [(ngModel)]="editTenantForm.telefono" name="editTelefono" required
+                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm font-mono focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Nueva Contraseña (Opcional)</label>
+          <input type="password" [(ngModel)]="editTenantForm.password" name="editPassword" placeholder="Dejar vacío para mantener la actual"
+                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" (click)="closeEditTenantModal()" [disabled]="isSavingTenant()"
+                  class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-xs font-bold py-3 rounded-lg transition duration-150 uppercase tracking-wider">
+            Cerrar y volver
+          </button>
+          <button type="submit" [disabled]="isSavingTenant()"
+                  class="flex-1 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black font-black uppercase text-xs tracking-wider py-3 rounded-lg transition duration-150">
+            {{ isSavingTenant() ? 'Guardando...' : 'Guardar Cambios' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 </div>
   `
 })
@@ -829,6 +895,56 @@ export class AdminComponent implements OnInit {
   expandedPlansConfigs = signal<boolean>(false);
   expandedSaasGlobalConfigs = signal<boolean>(false);
   expandedChangePassword = signal<boolean>(false);
+
+  // Edit Tenant Modal State
+  editingTenant = signal<Tenant | null>(null);
+  isSavingTenant = signal<boolean>(false);
+  editTenantForm = {
+    nombre: '',
+    username: '',
+    email: '',
+    telefono: '',
+    password: ''
+  };
+
+  openEditTenantModal(tenant: Tenant) {
+    this.editingTenant.set(tenant);
+    this.editTenantForm = {
+      nombre: tenant.nombre || '',
+      username: tenant.username || '',
+      email: tenant.email || '',
+      telefono: tenant.telefono || '',
+      password: ''
+    };
+  }
+
+  closeEditTenantModal() {
+    this.editingTenant.set(null);
+  }
+
+  async submitEditTenant(event: Event) {
+    event.preventDefault();
+    const tenant = this.editingTenant();
+    if (!tenant) return;
+
+    this.isSavingTenant.set(true);
+    try {
+      const updated = await this.adminService.updateTenant(tenant.id, {
+        nombre: this.editTenantForm.nombre,
+        username: this.editTenantForm.username,
+        email: this.editTenantForm.email || null,
+        telefono: this.editTenantForm.telefono,
+        ...(this.editTenantForm.password ? { password: this.editTenantForm.password } : {})
+      });
+      this.tenants.update(curr => curr.map(t => (t.id === tenant.id ? { ...t, ...updated } : t)));
+      this.toastService.success(`Prestamista @${updated.username} actualizado correctamente`);
+      this.closeEditTenantModal();
+    } catch (err: any) {
+      this.toastService.error(err.error?.error || 'Error al actualizar el prestamista');
+    } finally {
+      this.isSavingTenant.set(false);
+    }
+  }
 
   // SaaS Global Config State
   saasGlobalConfig: SaasGlobalConfig = {

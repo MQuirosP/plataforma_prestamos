@@ -131,6 +131,16 @@ updateTenantPhone(id: string, telefono: string): import('rxjs').Observable<any> 
     return this.http.put(`${this.apiUrl}/admin/tenants/${id}/phone`, { telefono }, this.getHeaders());
   }
 
+  async updateTenant(
+    id: string,
+    data: { nombre: string; username: string; email?: string | null; telefono: string; password?: string }
+  ): Promise<Tenant> {
+    const res = await firstValueFrom(
+      this.http.put<{ success: boolean; tenant: Tenant }>(`${this.apiUrl}/admin/tenants/${id}`, data, this.getHeaders())
+    );
+    return res.tenant;
+  }
+
   async extendTrial(id: string, options: { days?: number; targetDate?: string } | number = 7): Promise<string> {
     const payload = typeof options === 'number' ? { days: options } : options;
     const res = await firstValueFrom(this.http.put<{ success: boolean; fechaPruebaFin: string }>(`${this.apiUrl}/admin/tenants/${id}/extend-trial`, payload, this.getHeaders()));

@@ -2,7 +2,7 @@ import { Router, Response, NextFunction } from 'express';
 import { getLoans, createLoan, addPayment, deletePayment, updateLoan, deleteLoan, condonarMora, reversarCondonacion } from '../controllers/loanController';
 import { getClients, createClient, updateClient, deleteClient, addClientDocument, deleteClientDocument } from '../controllers/clientController';
 import { getSettings, updateSettings } from '../controllers/settingsController';
-import { getTenants, createTenant, toggleSuspendTenant, changeTenantPlan, updateTenantPaymentDate, extendTenantTrial, updateTenantPhone, impersonateTenant, impersonateCobrador, getLogs, getStats, getPlanConfigs, updatePlanConfig, getSaasGlobalConfig, updateSaasGlobalConfig } from '../controllers/adminController';
+import { getTenants, createTenant, updateTenant, toggleSuspendTenant, changeTenantPlan, updateTenantPaymentDate, extendTenantTrial, updateTenantPhone, impersonateTenant, impersonateCobrador, getLogs, getStats, getPlanConfigs, updatePlanConfig, getSaasGlobalConfig, updateSaasGlobalConfig } from '../controllers/adminController';
 import { login, changePassword, refresh, logout } from '../controllers/authController';
 import { getCajaCobrador, procesarLiquidacion } from '../controllers/cobradorController';
 import { authMiddleware, AuthenticatedRequest } from '../middlewares/auth.middleware';
@@ -25,6 +25,7 @@ import {
   reversarCondonacionSchema,
 } from '../schemas/loans.schema';
 import { procesarLiquidacionSchema } from '../schemas/cobrador.schema';
+import { tenantParamsSchema, updateTenantSchema } from '../schemas/admin.schema';
 import { isUsingMemoryStore, inMemoryStore, prisma } from '../services/db';
 import { PlanManager } from '../services/planManager';
 import { SubscriptionType } from '@prisma/client';
@@ -67,6 +68,7 @@ router.post('/settings', updateSettings as any);
 // Admin panel endpoints
 router.get('/admin/tenants', getTenants as any);
 router.post('/admin/tenants', createTenant as any);
+router.put('/admin/tenants/:id', validate({ params: tenantParamsSchema, body: updateTenantSchema }), updateTenant as any);
 router.put('/admin/tenants/:id/suspender', toggleSuspendTenant as any);
 router.put('/admin/tenants/:id/plan', changeTenantPlan as any);
 router.put('/admin/tenants/:id/payment-date', updateTenantPaymentDate as any);

@@ -340,6 +340,81 @@ export async function updateTenantPhone(req: AuthenticatedRequest, res: Response
   } catch (err: any) { next(err); }
 }
 
+// 4e. Editar información general de Prestamista (Tenant)
+export async function updateTenant(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (req.user?.rol !== Role.ADMIN) return res.status(403).json({ error: 'Denegado' });
+  try {
+    const { id } = req.params;
+    const { nombre, username, email, telefono, password } = req.body;
+
+    const cleanNombre = sanitizeString(nombre, 100);
+    const cleanUsername = sanitizeUsername(username);
+    const cleanTelefono = sanitizePhone(telefono);
+    const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+
+    if (!cleanNombre) {
+      return res.status(400).json({ error: 'El nombre es obligatorio.' });
+    }
+    if (!cleanUsername || cleanUsername.length < 3) {
+      return res.status(400).json({ error: 'Username no es válido (mínimo 3 caracteres, sin espacios ni caracteres especiales).' });
+    }
+    if (!cleanTelefono || cleanTelefono.length < 8) {
+      return res.status(400).json({ error: 'El número de teléfono proporcionado no es válido.' });
+    }
+    if (cleanEmail && !isValidEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'El formato de correo electrónico no es válido.' });
+    }
+
+    if (isUsingMemoryStore()) {
+      const user = inMemoryStore.users.find(u => u.id === id && u.rol === Role.PRESTAMISTA);
+      if (!user) return res.status(404).json({ error: 'Prestamista no encontrado' });
+
+      user.nombre = cleanNombre;
+      (user as any).username = cleanUsername;
+      user.email = cleanEmail || '';
+      user.telefono = cleanTelefono;
+      return res.json({ success: true, tenant: user });
+    }
+
+    const existing = await prisma.user.findUnique({ where: { id } });
+    if (!existing || existing.rol !== Role.PRESTAMISTA) {
+      return res.status(404).json({ error: 'Prestamista no encontrado' });
+    }
+
+    const dataToUpdate: any = {
+      nombre: cleanNombre,
+      username: cleanUsername,
+      email: cleanEmail,
+      telefono: cleanTelefono,
+    };
+
+    if (password && String(password).trim().length > 0) {
+      dataToUpdate.password = await bcrypt.hash(String(password).trim(), 10);
+    }
+
+    const updated = await prisma.user.update({
+      where: { id },
+      data: dataToUpdate,
+      include: {
+        subscriptions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        _count: {
+          select: {
+            loans: true,
+            cobradores: true,
+          },
+        },
+      },
+    });
+
+    const { password: _removed, ...safeTenant } = updated;
+    await logAudit('EDITAR_TENANT', `Se actualizó la información de ${updated.username}`, req, updated.id);
+    return res.json({ success: true, tenant: safeTenant });
+  } catch (err: any) { next(err); }
+}
+
 export async function impersonateTenant(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (req.user?.rol !== Role.ADMIN) return res.status(403).json({ error: 'Denegado' });
   try {
