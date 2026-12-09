@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { prisma, isUsingMemoryStore, inMemoryStore } from '../services/db';
 import { Role, LiquidacionEstado } from '@prisma/client';
 import { logger } from '../services/logger';
+import { logActivity } from '../services/auditLogger';
 
 /**
  * GET /api/caja/:cobradorId
@@ -11,15 +12,20 @@ import { logger } from '../services/logger';
 export async function getCajaCobrador(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const { cobradorId } = req.params;
   const requestorRole = req.user?.rol;
+  const requestorId = req.user?.id;
 
-  if (requestorRole !== Role.ADMIN && requestorRole !== Role.PRESTAMISTA) {
-    return res.status(403).json({ error: 'Acceso denegado. Solo el prestamista puede ver la caja.' });
+  const isOwnCobrador = requestorRole === Role.COBRADOR && requestorId === cobradorId;
+  if (requestorRole !== Role.ADMIN && requestorRole !== Role.PRESTAMISTA && !isOwnCobrador) {
+    return res.status(403).json({ error: 'Acceso denegado. Solo el prestamista o el propio cobrador pueden ver esta caja.' });
   }
 
   if (isUsingMemoryStore()) {
     const cobrador = inMemoryStore.users.find(u => u.id === cobradorId && u.rol === Role.COBRADOR);
     if (!cobrador) {
       return res.status(404).json({ error: 'Cobrador no encontrado' });
+    }
+    if (requestorRole === Role.PRESTAMISTA && (cobrador as any).prestamistaId !== requestorId) {
+      return res.status(403).json({ error: 'Acceso denegado. Este cobrador no pertenece a tu equipo.' });
     }
 
     const caja = inMemoryStore.cajas.find(c => c.cobradorId === cobradorId) || {
@@ -43,6 +49,9 @@ export async function getCajaCobrador(req: AuthenticatedRequest, res: Response, 
 
     if (!cobrador || cobrador.rol !== Role.COBRADOR) {
       return res.status(404).json({ error: 'Cobrador no encontrado' });
+    }
+    if (requestorRole === Role.PRESTAMISTA && cobrador.prestamistaId !== requestorId) {
+      return res.status(403).json({ error: 'Acceso denegado. Este cobrador no pertenece a tu equipo.' });
     }
 
     let caja = await prisma.cajaCobrador.findUnique({
@@ -97,6 +106,14 @@ export async function procesarLiquidacion(req: AuthenticatedRequest, res: Respon
   }
 
   if (isUsingMemoryStore()) {
+    const cobrador = inMemoryStore.users.find(u => u.id === cobradorId && u.rol === Role.COBRADOR);
+    if (!cobrador) {
+      return res.status(404).json({ error: 'Cobrador no encontrado' });
+    }
+    if (requestorRole === Role.PRESTAMISTA && (cobrador as any).prestamistaId !== prestamistaId) {
+      return res.status(403).json({ error: 'Acceso denegado. Este cobrador no pertenece a tu equipo.' });
+    }
+
     const cajaIdx = inMemoryStore.cajas.findIndex(c => c.cobradorId === cobradorId);
 
     if (cajaIdx === -1) {
@@ -130,6 +147,14 @@ export async function procesarLiquidacion(req: AuthenticatedRequest, res: Respon
   }
 
   try {
+    const cobrador = await prisma.user.findUnique({ where: { id: cobradorId } });
+    if (!cobrador || cobrador.rol !== Role.COBRADOR) {
+      return res.status(404).json({ error: 'Cobrador no encontrado' });
+    }
+    if (requestorRole === Role.PRESTAMISTA && cobrador.prestamistaId !== prestamistaId) {
+      return res.status(403).json({ error: 'Acceso denegado. Este cobrador no pertenece a tu equipo.' });
+    }
+
     const caja = await prisma.cajaCobrador.findUnique({
       where: { cobradorId }
     });
@@ -139,12 +164,15 @@ export async function procesarLiquidacion(req: AuthenticatedRequest, res: Respon
     }
 
     const montoTotal = Number(caja.saldoEfectivo) + Number(caja.saldoSinpe) + Number(caja.saldoTransferencia);
+    if (montoTotal <= 0) {
+      return res.status(400).json({ error: 'La caja del cobrador ya está en cero.' });
+    }
 
     // Transacción: registrar liquidación + resetear caja
     const liquidacion = await prisma.$transaction(async (tx) => {
       const liq = await tx.liquidacion.create({
         data: {
-          prestamistaId: prestamistaId || '',
+          prestamistaId: cobrador.prestamistaId || prestamistaId || '',
           cobradorId,
           montoEfectivo: caja.saldoEfectivo,
           montoSinpe: caja.saldoSinpe,
@@ -167,6 +195,60 @@ export async function procesarLiquidacion(req: AuthenticatedRequest, res: Respon
       return liq;
     });
 
+    await logActivity(req, 'LIQUIDAR_CAJA', `Liquidó la caja de ${cobrador.nombre} por ₡${montoTotal.toLocaleString('es-CR')}`);
+
     return res.json({ success: true, liquidacion });
+  } catch (err: any) { next(err); }
+}
+
+/**
+ * GET /api/liquidaciones
+ * Lista el historial de liquidaciones (Prestamista ve su equipo; Cobrador ve las suyas)
+ */
+export async function getLiquidaciones(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const requestorRole = req.user?.rol;
+  const requestorId = req.user?.id;
+  const cobradorIdQuery = req.query.cobradorId ? String(req.query.cobradorId) : undefined;
+
+  if (isUsingMemoryStore()) {
+    let items = [...inMemoryStore.liquidaciones];
+    if (requestorRole === Role.COBRADOR) {
+      items = items.filter(l => l.cobradorId === requestorId);
+    } else if (requestorRole === Role.PRESTAMISTA) {
+      items = items.filter(l => l.prestamistaId === requestorId);
+      if (cobradorIdQuery) items = items.filter(l => l.cobradorId === cobradorIdQuery);
+    } else if (cobradorIdQuery) {
+      items = items.filter(l => l.cobradorId === cobradorIdQuery);
+    }
+    return res.json(items.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()));
+  }
+
+  try {
+    const where: any = {};
+    if (requestorRole === Role.COBRADOR) {
+      where.cobradorId = requestorId;
+    } else if (requestorRole === Role.PRESTAMISTA) {
+      where.prestamistaId = requestorId;
+      if (cobradorIdQuery) where.cobradorId = cobradorIdQuery;
+    } else if (cobradorIdQuery) {
+      where.cobradorId = cobradorIdQuery;
+    }
+
+    const liquidaciones = await prisma.liquidacion.findMany({
+      where,
+      include: {
+        cobrador: { select: { id: true, nombre: true, username: true } }
+      },
+      orderBy: { fecha: 'desc' },
+      take: 100
+    });
+
+    return res.json(liquidaciones.map(l => ({
+      ...l,
+      montoEfectivo: Number(l.montoEfectivo),
+      montoSinpe: Number(l.montoSinpe),
+      montoTransferencia: Number(l.montoTransferencia),
+      montoTotal: Number(l.montoTotal),
+    })));
   } catch (err: any) { next(err); }
 }

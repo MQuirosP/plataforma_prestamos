@@ -4,7 +4,8 @@ import { getClients, createClient, updateClient, deleteClient, addClientDocument
 import { getSettings, updateSettings } from '../controllers/settingsController';
 import { getTenants, createTenant, updateTenant, toggleSuspendTenant, changeTenantPlan, updateTenantPaymentDate, extendTenantTrial, updateTenantPhone, impersonateTenant, impersonateCobrador, getLogs, getStats, getPlanConfigs, updatePlanConfig, getSaasGlobalConfig, updateSaasGlobalConfig } from '../controllers/adminController';
 import { login, changePassword, refresh, logout } from '../controllers/authController';
-import { getCajaCobrador, procesarLiquidacion } from '../controllers/cobradorController';
+import { getCajaCobrador, procesarLiquidacion, getLiquidaciones } from '../controllers/cobradorController';
+import { getFinancialSummary } from '../controllers/reportsController';
 import { authMiddleware, AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate';
 import { loginSchema, changePasswordSchema } from '../schemas/auth.schema';
@@ -24,7 +25,7 @@ import {
   condonarMoraSchema,
   reversarCondonacionSchema,
 } from '../schemas/loans.schema';
-import { procesarLiquidacionSchema } from '../schemas/cobrador.schema';
+import { procesarLiquidacionSchema, cobradorParamsSchema, updateCobradorSchema } from '../schemas/cobrador.schema';
 import { tenantParamsSchema, updateTenantSchema } from '../schemas/admin.schema';
 import { isUsingMemoryStore, inMemoryStore, prisma } from '../services/db';
 import { PlanManager } from '../services/planManager';
@@ -85,12 +86,18 @@ router.put('/admin/plan-configs', updatePlanConfig as any);
 
 // Cobrador: caja y liquidaciones
 router.get('/caja/:cobradorId', getCajaCobrador as any);
+router.get('/liquidaciones', getLiquidaciones as any);
 router.post('/liquidaciones/procesar', validate({ body: procesarLiquidacionSchema }), procesarLiquidacion as any);
 
+// Reportes financieros del prestamista
+router.get('/reports/summary', getFinancialSummary as any);
+
 // Prestamista: manage cobradores
-import { createCobrador, getCobradores, getTenantLogs } from '../controllers/tenantController';
+import { createCobrador, getCobradores, updateCobrador, toggleSuspendCobrador, getTenantLogs } from '../controllers/tenantController';
 router.get('/cobradores', getCobradores as any);
 router.post('/cobradores', createCobrador as any);
+router.put('/cobradores/:id', validate({ params: cobradorParamsSchema, body: updateCobradorSchema }), updateCobrador as any);
+router.put('/cobradores/:id/suspender', validate({ params: cobradorParamsSchema }), toggleSuspendCobrador as any);
 router.get('/tenant/logs', getTenantLogs as any);
 
 // Developer Helper: Endpoint to toggle the current user's subscription status between ACTIVE and EXPIRED

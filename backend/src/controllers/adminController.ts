@@ -448,13 +448,13 @@ export async function impersonateTenant(req: AuthenticatedRequest, res: Response
 }
 
 export async function impersonateCobrador(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  // Se permite si el rol actual es ADMIN, o si es una sesión impersonada (isImpersonating: true)
-  // La seguridad real está en validar que el cobrador pertenece al prestamista suplantado
+  // Se permite si el rol actual es ADMIN, PRESTAMISTA (sobre sus propios cobradores), o sesión impersonada
   const isAdmin = req.user?.rol === Role.ADMIN;
+  const isPrestamista = req.user?.rol === Role.PRESTAMISTA;
   const isImpersonating = req.user?.isImpersonating === true;
 
-  if (!isAdmin && !isImpersonating) {
-    return res.status(403).json({ error: 'Denegado. Solo administradores o sesiones de suplantación pueden acceder.' });
+  if (!isAdmin && !isPrestamista && !isImpersonating) {
+    return res.status(403).json({ error: 'Denegado. Solo administradores o prestamistas pueden acceder.' });
   }
 
   const caller = req.user!;
@@ -482,7 +482,7 @@ export async function impersonateCobrador(req: AuthenticatedRequest, res: Respon
           rol: Role.COBRADOR,
           prestamistaId: cobrador.prestamistaId,
           isImpersonating: true,
-          originalRol: Role.ADMIN,
+          originalRol: caller.originalRol || caller.rol,
           adminId: caller.adminId || caller.id
         },
         JWT_SECRET,

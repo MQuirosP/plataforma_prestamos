@@ -185,7 +185,9 @@ model Payment {
   montoAbonado  Decimal
   numeroRecibo  String     @unique
   notas         String?
-  metodoPago    MetodoPago @default(EFECTIVO)
+  metodoPago     MetodoPago @default(EFECTIVO)
+  referenciaPago String?
+  comprobanteUrl String?
   /// ID del cobrador que registró este pago (auditoría)
   creadoPorId   String?
   creadoPor     User?      @relation("PagosCreados", fields: [creadoPorId], references: [id])

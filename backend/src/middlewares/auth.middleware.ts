@@ -66,20 +66,26 @@ export async function authMiddleware(req: any, res: Response, next: NextFunction
       }
     }
 
-    if (userDb.rol === Role.COBRADOR && userDb.prestamistaId) {
-      const prestamistaDb = await prisma.user.findUnique({
-        where: { id: userDb.prestamistaId }
-      });
-      if (prestamistaDb?.suspendido) {
-        logger.warn({ userId: userDb.id, prestamistaId: userDb.prestamistaId }, 'Auth rejected: cobrador parent lender suspended');
-        return res.status(403).json({ error: 'La suscripción de su administrador se encuentra suspendida.' });
+    if (userDb.rol === Role.COBRADOR) {
+      if (userDb.suspendido) {
+        logger.warn({ userId: userDb.id, prestamistaId: userDb.prestamistaId }, 'Auth rejected: cobrador account suspended');
+        return res.status(403).json({ error: 'Su cuenta de cobrador se encuentra suspendida. Contacte a su administrador.' });
       }
-      if (prestamistaDb?.isTrial && !prestamistaDb.paymentDate && prestamistaDb.fechaPruebaFin && new Date() > new Date(prestamistaDb.fechaPruebaFin)) {
-        logger.warn({ userId: userDb.id, prestamistaId: userDb.prestamistaId }, 'Auth rejected: cobrador parent lender trial expired');
-        return res.status(403).json({ 
-          code: 'TRIAL_EXPIRED',
-          error: 'El período de prueba de su administrador ha finalizado.' 
+      if (userDb.prestamistaId) {
+        const prestamistaDb = await prisma.user.findUnique({
+          where: { id: userDb.prestamistaId }
         });
+        if (prestamistaDb?.suspendido) {
+          logger.warn({ userId: userDb.id, prestamistaId: userDb.prestamistaId }, 'Auth rejected: cobrador parent lender suspended');
+          return res.status(403).json({ error: 'La suscripción de su administrador se encuentra suspendida.' });
+        }
+        if (prestamistaDb?.isTrial && !prestamistaDb.paymentDate && prestamistaDb.fechaPruebaFin && new Date() > new Date(prestamistaDb.fechaPruebaFin)) {
+          logger.warn({ userId: userDb.id, prestamistaId: userDb.prestamistaId }, 'Auth rejected: cobrador parent lender trial expired');
+          return res.status(403).json({ 
+            code: 'TRIAL_EXPIRED',
+            error: 'El período de prueba de su administrador ha finalizado.' 
+          });
+        }
       }
     }
 

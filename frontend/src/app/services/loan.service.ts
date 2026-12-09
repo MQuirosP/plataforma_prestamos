@@ -54,6 +54,8 @@ export interface Payment {
   numeroRecibo: string;
   notas?: string;
   metodoPago?: PaymentMethod;
+  referenciaPago?: string | null;
+  comprobanteUrl?: string | null;
   tipoPago?: PaymentTipo;
   fechaPago: string;
 }
@@ -172,7 +174,13 @@ export class LoanService {
   porCobrarEstaSemana = computed(() => {
     return this.loans()
       .filter(l => l.estado === LoanStatus.ACTIVE)
-      .reduce((sum, l) => sum + Number(l.cuotaSemanal), 0);
+      .reduce((sum, l) => {
+        const cuota = Number(l.cuotaSemanal || 0);
+        if (l.frecuenciaPago === LoanFrecuencia.DIARIO) return sum + cuota * 6;
+        if (l.frecuenciaPago === LoanFrecuencia.QUINCENAL) return sum + cuota / 2;
+        if (l.frecuenciaPago === LoanFrecuencia.MENSUAL) return sum + cuota / 4;
+        return sum + cuota;
+      }, 0);
   });
 
   rendimientoEstimado = computed(() => {
@@ -501,7 +509,15 @@ export class LoanService {
     }
   }
 
-  async addPayment(loanId: string, montoAbonado: number, notas: string, metodoPago: PaymentMethod = PaymentMethod.EFECTIVO, tipoPago?: PaymentTipo) {
+  async addPayment(
+    loanId: string,
+    montoAbonado: number,
+    notas: string,
+    metodoPago: PaymentMethod = PaymentMethod.EFECTIVO,
+    tipoPago?: PaymentTipo,
+    referenciaPago?: string,
+    comprobanteUrl?: string
+  ) {
     this.loading.set(true);
     try {
       const newPayment = await firstValueFrom(
@@ -509,7 +525,9 @@ export class LoanService {
           montoAbonado,
           notas,
           metodoPago,
-          tipoPago
+          tipoPago,
+          ...(referenciaPago ? { referenciaPago } : {}),
+          ...(comprobanteUrl ? { comprobanteUrl } : {})
         }, this.getHeaders())
       );
 
@@ -664,6 +682,51 @@ export class LoanService {
   async createCobrador(data: any) {
     return firstValueFrom(
       this.http.post<any>(`${this.apiUrl}/cobradores`, data, this.getHeaders())
+    );
+  }
+
+  async updateCobrador(id: string, data: { nombre: string; telefono: string; password?: string }) {
+    return firstValueFrom(
+      this.http.put<any>(`${this.apiUrl}/cobradores/${id}`, data, this.getHeaders())
+    );
+  }
+
+  async toggleSuspendCobrador(id: string): Promise<{ success: boolean; suspendido: boolean }> {
+    return firstValueFrom(
+      this.http.put<{ success: boolean; suspendido: boolean }>(`${this.apiUrl}/cobradores/${id}/suspender`, {}, this.getHeaders())
+    );
+  }
+
+  async getCajaCobrador(cobradorId: string): Promise<{
+    cobrador: { id: string; nombre: string; email?: string };
+    caja: { saldoEfectivo: number; saldoSinpe: number; saldoTransferencia: number };
+    total: number;
+  }> {
+    return firstValueFrom(
+      this.http.get<any>(`${this.apiUrl}/caja/${cobradorId}`, this.getHeaders())
+    );
+  }
+
+  async procesarLiquidacion(cobradorId: string, notas?: string) {
+    return firstValueFrom(
+      this.http.post<any>(`${this.apiUrl}/liquidaciones/procesar`, { cobradorId, notas }, this.getHeaders())
+    );
+  }
+
+  async getLiquidaciones(cobradorId?: string): Promise<any[]> {
+    const query = cobradorId ? `?cobradorId=${encodeURIComponent(cobradorId)}` : '';
+    return firstValueFrom(
+      this.http.get<any[]>(`${this.apiUrl}/liquidaciones${query}`, this.getHeaders())
+    );
+  }
+
+  async getFinancialSummary(from?: string, to?: string): Promise<any> {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return firstValueFrom(
+      this.http.get<any>(`${this.apiUrl}/reports/summary${query}`, this.getHeaders())
     );
   }
 

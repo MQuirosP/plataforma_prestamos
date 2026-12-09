@@ -87,9 +87,99 @@ export async function getCobradores(req: AuthenticatedRequest, res: Response, ne
   try {
     const cobradores = await prisma.user.findMany({
       where: { prestamistaId: req.user.id, rol: Role.COBRADOR },
-      select: { id: true, nombre: true, username: true, telefono: true, createdAt: true }
+      select: {
+        id: true,
+        nombre: true,
+        username: true,
+        telefono: true,
+        suspendido: true,
+        createdAt: true,
+        cajaCobrador: {
+          select: {
+            saldoEfectivo: true,
+            saldoSinpe: true,
+            saldoTransferencia: true,
+            updatedAt: true
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
     });
-    return res.json(cobradores);
+    return res.json(cobradores.map(c => {
+      const efectivo = Number(c.cajaCobrador?.saldoEfectivo || 0);
+      const sinpe = Number(c.cajaCobrador?.saldoSinpe || 0);
+      const transferencia = Number(c.cajaCobrador?.saldoTransferencia || 0);
+      return {
+        ...c,
+        caja: {
+          saldoEfectivo: efectivo,
+          saldoSinpe: sinpe,
+          saldoTransferencia: transferencia,
+          total: efectivo + sinpe + transferencia
+        }
+      };
+    }));
+  } catch (err: any) { next(err); }
+}
+
+export async function updateCobrador(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (req.user?.rol !== Role.PRESTAMISTA) return res.status(403).json({ error: 'Denegado' });
+  const { id } = req.params;
+  const { nombre, telefono, password } = req.body;
+
+  const cleanNombre = sanitizeString(nombre, 100);
+  const cleanTelefono = sanitizePhone(telefono);
+
+  if (!cleanNombre || cleanNombre.length < 2) {
+    return res.status(400).json({ error: 'El nombre es obligatorio (mínimo 2 caracteres).' });
+  }
+  if (!cleanTelefono || cleanTelefono.length < 8) {
+    return res.status(400).json({ error: 'El número de teléfono no es válido.' });
+  }
+
+  try {
+    const cobrador = await prisma.user.findUnique({ where: { id } });
+    if (!cobrador || cobrador.rol !== Role.COBRADOR || cobrador.prestamistaId !== req.user.id) {
+      return res.status(404).json({ error: 'Cobrador no encontrado en tu equipo.' });
+    }
+
+    const dataToUpdate: any = {
+      nombre: cleanNombre,
+      telefono: cleanTelefono
+    };
+    if (password && String(password).trim().length > 0) {
+      dataToUpdate.password = await bcrypt.hash(String(password).trim(), 10);
+    }
+
+    const updated = await prisma.user.update({
+      where: { id },
+      data: dataToUpdate,
+      select: { id: true, nombre: true, username: true, telefono: true, suspendido: true, createdAt: true }
+    });
+
+    await logActivity(req, 'EDITAR_COBRADOR', `Actualizó los datos del cobrador ${updated.nombre} (@${updated.username})`);
+    return res.json({ success: true, cobrador: updated });
+  } catch (err: any) { next(err); }
+}
+
+export async function toggleSuspendCobrador(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (req.user?.rol !== Role.PRESTAMISTA) return res.status(403).json({ error: 'Denegado' });
+  const { id } = req.params;
+
+  try {
+    const cobrador = await prisma.user.findUnique({ where: { id } });
+    if (!cobrador || cobrador.rol !== Role.COBRADOR || cobrador.prestamistaId !== req.user.id) {
+      return res.status(404).json({ error: 'Cobrador no encontrado en tu equipo.' });
+    }
+
+    const nuevoEstado = !cobrador.suspendido;
+    await prisma.user.update({
+      where: { id },
+      data: { suspendido: nuevoEstado }
+    });
+
+    await logActivity(req, 'SUSPENDER_COBRADOR', `${nuevoEstado ? 'Suspendió' : 'Activó'} al cobrador ${cobrador.nombre} (@${cobrador.username})`);
+    return res.json({ success: true, suspendido: nuevoEstado });
   } catch (err: any) { next(err); }
 }
 

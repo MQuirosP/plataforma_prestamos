@@ -25,6 +25,10 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
             </div>
             
             <div class="flex items-center gap-2">
+              <button (click)="openLiquidacionesModal()"
+                      class="bg-industrial-surface border border-industrial-border hover:border-emerald-500/40 text-emerald-400 text-[10px] font-bold py-2 px-3 rounded-lg transition duration-150 uppercase tracking-wider whitespace-nowrap">
+                Liquidaciones
+              </button>
               <button (click)="openAddModal()" 
                       class="hidden md:flex bg-caterpillar hover:bg-caterpillar-dark text-industrial-black px-3.5 py-2 rounded-lg font-bold transition duration-150 shadow-md items-center gap-1.5 text-xs whitespace-nowrap">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,12 +88,19 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
         <!-- Cobradores List (Show when done loading) -->
         <div *ngIf="!loadingTeam()">
           <div *ngFor="let cobrador of cobradores()" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 space-y-3 relative overflow-hidden transition-all duration-200 hover:border-caterpillar/30 mb-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h3 class="font-extrabold text-white text-base leading-tight">{{ cobrador.nombre }}</h3>
-                    <!-- Icon button to view collector activity logs -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-extrabold text-white text-base leading-tight truncate">{{ cobrador.nombre }}</h3>
+                    <span *ngIf="cobrador.suspendido" class="px-1.5 py-0.5 rounded bg-semantic-red/15 text-semantic-red border border-semantic-red/30 text-[9px] font-mono uppercase">Suspendido</span>
+                    <button (click)="openEditModal(cobrador)"
+                            title="Editar cobrador"
+                            class="p-1 rounded-md text-industrial-muted hover:text-caterpillar hover:bg-industrial-surface border border-transparent hover:border-industrial-border transition duration-150">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
                     <button (click)="openCobradorLogs(cobrador)"
                             title="Ver actividad del cobrador"
                             class="p-1 rounded-md text-industrial-muted hover:text-caterpillar hover:bg-industrial-surface border border-transparent hover:border-industrial-border transition duration-150">
@@ -102,14 +113,50 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
                 </div>
               </div>
 
-              <button (click)="impersonateCobrador(cobrador)" 
-                      class="bg-caterpillar hover:bg-caterpillar-dark text-industrial-black px-3 py-2 rounded-lg text-xs font-black uppercase flex items-center gap-1.5 transition shadow-sm">
-                <span>🦺 Impersonar</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button (click)="toggleSuspendCobrador(cobrador)"
+                        [class]="cobrador.suspendido ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25' : 'bg-industrial-surface text-industrial-muted border border-industrial-border hover:text-semantic-red hover:border-semantic-red/40'"
+                        class="px-2.5 py-2 rounded-lg text-[10px] font-bold uppercase transition">
+                  {{ cobrador.suspendido ? 'Activar' : 'Suspender' }}
+                </button>
+                <button (click)="impersonateCobrador(cobrador)" 
+                        class="bg-caterpillar hover:bg-caterpillar-dark text-industrial-black px-3 py-2 rounded-lg text-xs font-black uppercase flex items-center gap-1.5 transition shadow-sm">
+                  <span>Impersonar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Caja pendiente del cobrador -->
+            <div class="bg-industrial-surface/70 border border-industrial-border/80 rounded-lg p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-industrial-muted uppercase font-mono">Caja pendiente por liquidar</span>
+                <span class="text-sm font-black font-mono" [class.text-caterpillar]="(cobrador.caja?.total || 0) > 0" [class.text-industrial-muted]="(cobrador.caja?.total || 0) === 0">
+                  {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (cobrador.caja?.total || 0) | number:'1.0-0' }}
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono">
+                <div class="bg-industrial-dark/70 rounded px-2 py-1 border border-industrial-border/50">
+                  <span class="text-industrial-muted block">Efectivo</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (cobrador.caja?.saldoEfectivo || 0) | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark/70 rounded px-2 py-1 border border-industrial-border/50">
+                  <span class="text-industrial-muted block">SINPE</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (cobrador.caja?.saldoSinpe || 0) | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark/70 rounded px-2 py-1 border border-industrial-border/50">
+                  <span class="text-industrial-muted block">Transfer.</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (cobrador.caja?.saldoTransferencia || 0) | number:'1.0-0' }}</span>
+                </div>
+              </div>
+              <button *ngIf="(cobrador.caja?.total || 0) > 0"
+                      (click)="openLiquidarModal(cobrador)"
+                      class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase text-[10px] tracking-wider py-2 rounded-lg transition">
+                Liquidar Caja ({{ loanService.settings()?.monedaSimbolo || '₡' }} {{ cobrador.caja.total | number:'1.0-0' }})
               </button>
             </div>
 
             <!-- Phone linked directly to WhatsApp -->
-            <div *ngIf="cobrador.telefono" class="pt-2 border-t border-industrial-border/60 flex items-center gap-2 text-xs font-mono">
+            <div *ngIf="cobrador.telefono" class="pt-1 flex items-center gap-2 text-xs font-mono">
               <a [href]="getWhatsappLink(cobrador.telefono)" target="_blank" 
                  class="text-industrial-muted hover:text-emerald-400 transition duration-150">
                 {{ cobrador.telefono }}
@@ -246,6 +293,128 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
           </div>
         </div>
       </div>
+
+      <!-- Modal para EDITAR COBRADOR -->
+      <div *ngIf="editingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+          <div class="h-1 bg-caterpillar"></div>
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">
+              <div>
+                <h3 class="text-base font-black text-white uppercase tracking-tight">EDITAR COBRADOR</h3>
+                <p class="text-[10px] text-caterpillar font-mono uppercase">&#64;{{ editingCobrador()?.username }}</p>
+              </div>
+              <button (click)="editingCobrador.set(null)" class="text-industrial-muted hover:text-caterpillar p-1 rounded-lg transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            </div>
+            <form (submit)="submitEditCobrador($event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Nombre completo</label>
+                <input type="text" [(ngModel)]="editCobradorForm.nombre" name="editNombre" required
+                       class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm focus:outline-none focus:border-caterpillar">
+              </div>
+              <div>
+                <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Teléfono</label>
+                <input type="tel" [(ngModel)]="editCobradorForm.telefono" name="editTelefono" required
+                       class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm font-mono focus:outline-none focus:border-caterpillar">
+              </div>
+              <div>
+                <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Nueva Contraseña (Opcional)</label>
+                <input type="password" [(ngModel)]="editCobradorForm.password" name="editPassword" placeholder="Dejar vacío para mantener la actual"
+                       class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm focus:outline-none focus:border-caterpillar">
+              </div>
+              <div class="flex gap-3 pt-2">
+                <button type="button" (click)="editingCobrador.set(null)"
+                        class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar font-bold py-3 px-4 rounded-lg text-xs uppercase tracking-tight transition">
+                  Cerrar y volver
+                </button>
+                <button type="submit" [disabled]="savingEdit()"
+                        class="flex-1 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black font-black py-3 px-4 rounded-lg text-xs uppercase tracking-tight transition">
+                  {{ savingEdit() ? 'Guardando...' : 'Guardar Cambios' }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal para LIQUIDAR CAJA -->
+      <div *ngIf="liquidatingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+          <div class="h-1 bg-emerald-500"></div>
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">
+              <div>
+                <h3 class="text-base font-black text-white uppercase tracking-tight">LIQUIDAR CAJA</h3>
+                <p class="text-[10px] text-emerald-400 font-mono uppercase">{{ liquidatingCobrador()?.nombre }} (&#64;{{ liquidatingCobrador()?.username }})</p>
+              </div>
+              <button (click)="liquidatingCobrador.set(null)" class="text-industrial-muted hover:text-caterpillar p-1 rounded-lg transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            </div>
+            <div class="bg-industrial-surface border border-industrial-border rounded-lg p-3 space-y-2 text-xs font-mono">
+              <div class="flex justify-between"><span class="text-industrial-muted">Efectivo:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (liquidatingCobrador()?.caja?.saldoEfectivo || 0) | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">SINPE Móvil:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (liquidatingCobrador()?.caja?.saldoSinpe || 0) | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (liquidatingCobrador()?.caja?.saldoTransferencia || 0) | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between border-t border-industrial-border pt-2 text-sm"><span class="text-emerald-400 font-bold">TOTAL A LIQUIDAR:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ (liquidatingCobrador()?.caja?.total || 0) | number:'1.0-0' }}</span></div>
+            </div>
+            <div>
+              <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Notas de cierre (Opcional)</label>
+              <input type="text" [(ngModel)]="liquidacionNotas" placeholder="Ej: Recibido conforme en efectivo + SINPE"
+                     class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="flex gap-3 pt-1">
+              <button type="button" (click)="liquidatingCobrador.set(null)"
+                      class="flex-1 bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white font-bold py-3 px-4 rounded-lg text-xs uppercase transition">
+                Cancelar
+              </button>
+              <button type="button" (click)="confirmLiquidar()" [disabled]="processingLiquidacion()"
+                      class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-4 rounded-lg text-xs uppercase transition">
+                {{ processingLiquidacion() ? 'Procesando...' : 'Confirmar Cierre' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal HISTORIAL DE LIQUIDACIONES -->
+      <div *ngIf="showLiquidacionesModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-lg w-full overflow-hidden shadow-2xl relative">
+          <div class="h-1 bg-emerald-500"></div>
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">
+              <div>
+                <h3 class="text-base font-black text-white uppercase tracking-tight">HISTORIAL DE LIQUIDACIONES</h3>
+                <p class="text-[10px] text-emerald-400 font-mono uppercase">CIERRES DE CAJA DE COBRADORES</p>
+              </div>
+              <button (click)="showLiquidacionesModal.set(false)" class="text-industrial-muted hover:text-caterpillar p-1 rounded-lg transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            </div>
+            <div class="max-h-80 overflow-y-auto space-y-2 pr-1">
+              <div *ngIf="loadingLiquidaciones()" class="text-center py-8 text-xs text-industrial-muted">Cargando historial...</div>
+              <div *ngIf="!loadingLiquidaciones() && liquidaciones().length === 0" class="text-center py-8 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">
+                No hay liquidaciones registradas todavía.
+              </div>
+              <div *ngFor="let liq of liquidaciones()" class="bg-industrial-surface border border-industrial-border p-3 rounded-lg text-xs space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white">{{ liq.cobrador?.nombre || 'Cobrador' }} <span class="text-caterpillar font-mono text-[10px]">&#64;{{ liq.cobrador?.username || '' }}</span></span>
+                  <span class="text-[10px] text-industrial-muted font-mono">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <div class="flex items-center justify-between font-mono text-[11px]">
+                  <span class="text-industrial-muted">Ef: {{ loanService.settings()?.monedaSimbolo || '₡' }}{{ liq.montoEfectivo | number:'1.0-0' }} · SINPE: {{ loanService.settings()?.monedaSimbolo || '₡' }}{{ liq.montoSinpe | number:'1.0-0' }} · Transf: {{ loanService.settings()?.monedaSimbolo || '₡' }}{{ liq.montoTransferencia | number:'1.0-0' }}</span>
+                  <span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ liq.montoTotal | number:'1.0-0' }}</span>
+                </div>
+                <p *ngIf="liq.notas" class="text-[11px] text-industrial-muted italic">{{ liq.notas }}</p>
+              </div>
+            </div>
+            <button (click)="showLiquidacionesModal.set(false)" class="w-full bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white font-bold py-2.5 px-4 rounded-lg text-xs uppercase transition">
+              Cerrar y volver
+            </button>
+          </div>
+        </div>
+      </div>
     </main>
   `,
   styles: []
@@ -268,6 +437,19 @@ export class TeamManagementComponent implements OnInit {
   loadingLogs = signal<boolean>(false);
   logs = signal<any[]>([]);
   selectedCobradorLogs: any = null;
+
+  // Edit / Suspend / Liquidation states
+  editingCobrador = signal<any | null>(null);
+  savingEdit = signal<boolean>(false);
+  editCobradorForm = { nombre: '', telefono: '', password: '' };
+
+  liquidatingCobrador = signal<any | null>(null);
+  processingLiquidacion = signal<boolean>(false);
+  liquidacionNotas = '';
+
+  showLiquidacionesModal = signal<boolean>(false);
+  loadingLiquidaciones = signal<boolean>(false);
+  liquidaciones = signal<any[]>([]);
 
   newCobradorData = {
     nombre: '',
@@ -356,6 +538,80 @@ export class TeamManagementComponent implements OnInit {
       await this.adminService.impersonateCobrador(cobrador.id);
     } catch (err) {
       this.toastService.error('Error al suplantar al cobrador');
+    }
+  }
+
+  openEditModal(cobrador: any) {
+    this.editingCobrador.set(cobrador);
+    this.editCobradorForm = {
+      nombre: cobrador.nombre || '',
+      telefono: cobrador.telefono || '',
+      password: ''
+    };
+  }
+
+  async submitEditCobrador(event: Event) {
+    event.preventDefault();
+    const target = this.editingCobrador();
+    if (!target) return;
+    this.savingEdit.set(true);
+    try {
+      await this.loanService.updateCobrador(target.id, {
+        nombre: this.editCobradorForm.nombre,
+        telefono: this.editCobradorForm.telefono,
+        ...(this.editCobradorForm.password ? { password: this.editCobradorForm.password } : {})
+      });
+      this.toastService.success('Cobrador actualizado correctamente');
+      this.editingCobrador.set(null);
+      await this.loadCobradores();
+    } catch (err: any) {
+      this.toastService.error(err.error?.error || 'Error al actualizar cobrador');
+    } finally {
+      this.savingEdit.set(false);
+    }
+  }
+
+  async toggleSuspendCobrador(cobrador: any) {
+    try {
+      const res = await this.loanService.toggleSuspendCobrador(cobrador.id);
+      this.toastService.success(res.suspendido ? 'Cobrador suspendido' : 'Cobrador activado');
+      await this.loadCobradores();
+    } catch (err: any) {
+      this.toastService.error(err.error?.error || 'Error al cambiar estado del cobrador');
+    }
+  }
+
+  openLiquidarModal(cobrador: any) {
+    this.liquidatingCobrador.set(cobrador);
+    this.liquidacionNotas = '';
+  }
+
+  async confirmLiquidar() {
+    const target = this.liquidatingCobrador();
+    if (!target) return;
+    this.processingLiquidacion.set(true);
+    try {
+      await this.loanService.procesarLiquidacion(target.id, this.liquidacionNotas || undefined);
+      this.toastService.success(`Caja de ${target.nombre} liquidada exitosamente`);
+      this.liquidatingCobrador.set(null);
+      await this.loadCobradores();
+    } catch (err: any) {
+      this.toastService.error(err.error?.error || 'Error al liquidar caja');
+    } finally {
+      this.processingLiquidacion.set(false);
+    }
+  }
+
+  async openLiquidacionesModal() {
+    this.showLiquidacionesModal.set(true);
+    this.loadingLiquidaciones.set(true);
+    try {
+      const list = await this.loanService.getLiquidaciones();
+      this.liquidaciones.set(list || []);
+    } catch {
+      this.toastService.error('Error al cargar historial de liquidaciones');
+    } finally {
+      this.loadingLiquidaciones.set(false);
     }
   }
 }

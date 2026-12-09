@@ -53,6 +53,8 @@ export const addPaymentSchema = z.object({
   notas: z.string().max(500).nullish(),
   metodoPago: z.string().max(50).nullish(),
   tipoPago: z.string().max(50).nullish(),
+  referenciaPago: z.string().trim().max(100).nullish(),
+  comprobanteUrl: z.string().trim().url('URL de comprobante inválida').max(500).nullish().or(z.literal('')),
 });
 
 export const condonarMoraSchema = z.object({

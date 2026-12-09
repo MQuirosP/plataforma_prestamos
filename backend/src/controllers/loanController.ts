@@ -432,7 +432,7 @@ export async function createLoan(req: AuthenticatedRequest, res: Response, next:
 
 export async function addPayment(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const { id: loanId } = req.params;
-  const { montoAbonado, notas, metodoPago, tipoPago } = req.body;
+  const { montoAbonado, notas, metodoPago, tipoPago, referenciaPago, comprobanteUrl } = req.body;
   const creadoPorId = req.user?.id;
   const userRole = req.user?.rol;
 
@@ -442,6 +442,12 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
   }
 
   const cleanNotas = sanitizeString(notas, 250);
+  const cleanReferencia = referenciaPago && String(referenciaPago).trim()
+    ? sanitizeString(referenciaPago, 100)
+    : null;
+  const cleanComprobanteUrl = comprobanteUrl && String(comprobanteUrl).trim()
+    ? String(comprobanteUrl).trim()
+    : null;
 
   const metodo: MetodoPago = ([MetodoPago.EFECTIVO, MetodoPago.SINPE, MetodoPago.TRANSFERENCIA].includes(metodoPago as MetodoPago))
     ? metodoPago as MetodoPago
@@ -493,6 +499,8 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
       numeroRecibo,
       notes: cleanNotas,
       metodoPago: metodo,
+      referenciaPago: cleanReferencia,
+      comprobanteUrl: cleanComprobanteUrl,
       creadoPorId: creadoPorId || null,
       tipoPago: cleanTipoPago,
       fechaPago: new Date()
@@ -581,6 +589,8 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
           numeroRecibo,
           notas: cleanNotas,
           metodoPago: metodo,
+          referenciaPago: cleanReferencia,
+          comprobanteUrl: cleanComprobanteUrl,
           creadoPorId: creadoPorId || null,
           tipoPago: cleanTipoPago
         }

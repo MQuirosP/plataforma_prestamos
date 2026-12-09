@@ -76,6 +76,10 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     if (user.rol === Role.PRESTAMISTA && user.suspendido) {
       return res.status(403).json({ error: 'Su suscripción se encuentra suspendida. Contacte al administrador.' });
     }
+
+    if (user.rol === Role.COBRADOR && user.suspendido) {
+      return res.status(403).json({ error: 'Su cuenta de cobrador se encuentra suspendida. Contacte a su administrador.' });
+    }
     
     if (user.rol === Role.COBRADOR && user.prestamistaId) {
       const prestamista = await prisma.user.findUnique({ where: { id: user.prestamistaId } });
@@ -235,6 +239,10 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
 
     if (user.rol === Role.PRESTAMISTA && user.suspendido) {
       return res.status(403).json({ error: 'Su suscripción se encuentra suspendida. Contacte al administrador.' });
+    }
+
+    if (user.rol === Role.COBRADOR && user.suspendido) {
+      return res.status(403).json({ error: 'Su cuenta de cobrador se encuentra suspendida. Contacte a su administrador.' });
     }
 
     if (user.rol === Role.COBRADOR && user.prestamistaId) {

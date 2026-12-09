@@ -154,8 +154,14 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
         <!-- Tenants Tab -->
         <section *ngIf="activeTab() === 'tenants'" class="space-y-4">
-          <div class="relative mb-2">
-            <input type="text" [(ngModel)]="searchTerm" placeholder="Buscar prestamista..." class="w-full bg-industrial-surface border border-industrial-border rounded-xl p-3.5 pl-10 text-white text-xs focus:outline-none focus:border-caterpillar">
+          <div class="flex flex-col sm:flex-row gap-2 mb-2">
+            <div class="relative flex-1">
+              <input type="text" [(ngModel)]="searchTerm" placeholder="Buscar prestamista..." class="w-full bg-industrial-surface border border-industrial-border rounded-xl p-3.5 pl-10 text-white text-xs focus:outline-none focus:border-caterpillar">
+            </div>
+            <button (click)="exportTenantsCsv()" type="button"
+                    class="bg-industrial-surface border border-caterpillar/40 text-caterpillar hover:bg-caterpillar hover:text-industrial-black text-xs font-black uppercase px-4 py-3 rounded-xl transition whitespace-nowrap">
+              Exportar CSV
+            </button>
           </div>
 
           <!-- Horizontal Scrollable Chips -->
@@ -1568,5 +1574,33 @@ export class AdminComponent implements OnInit {
       danger: false,
       action: () => this.loanService.logout()
     });
+  }
+
+  exportTenantsCsv() {
+    const rows = this.filteredTenants();
+    const headers = ['Nombre', 'Username', 'Plan', 'Telefono', 'Email', 'Suspendido', 'Trial', 'FechaVencimiento', 'Observaciones'];
+    const escape = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      headers.join(','),
+      ...rows.map(t => [
+        escape(t.nombre),
+        escape(t.username),
+        escape(t.plan),
+        escape(t.telefono),
+        escape(t.email || ''),
+        t.suspendido ? 'SI' : 'NO',
+        t.isTrial ? 'SI' : 'NO',
+        escape(this.getEffectiveExpiryDate(t).toISOString().slice(0, 10)),
+        escape(t.observaciones || '')
+      ].join(','))
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prestamistas_saas_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toastService.success('Prestamistas exportados en CSV');
   }
 }

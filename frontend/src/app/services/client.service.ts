@@ -88,12 +88,20 @@ export class ClientService {
   }
 
   async uploadDniPhoto(file: File): Promise<string> {
-    const cloudName = 'dv74qevjc'; // Hardcoded per user knowledge
+    return this.uploadPhoto(file, 'clientes_dni');
+  }
+
+  async uploadComprobantePhoto(file: File): Promise<string> {
+    return this.uploadPhoto(file, 'comprobantes_pago');
+  }
+
+  private async uploadPhoto(file: File, folder: string): Promise<string> {
+    const cloudName = 'dv74qevjc';
     const preset = 'loans_cat';
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', preset);
-    formData.append('folder', 'clientes_dni');
+    formData.append('folder', folder);
 
     const uploadUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
     

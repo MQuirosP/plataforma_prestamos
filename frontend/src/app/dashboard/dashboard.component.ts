@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal, Output, EventEmitter } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LoanService, Loan, Payment, Role, PaymentMethod, FineFrequency, LoanStatus, LoanModalidad, LoanFrecuencia, PaymentTipo } from '../services/loan.service';
+import { ClientService } from '../services/client.service';
 import { ToastService } from '../services/toast.service';
 import { ShareService } from '../services/share.service';
 
@@ -27,23 +28,51 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
           </div>
         </section>
 
-        <section *ngIf="!loanService.loading()" class="grid grid-cols-3 gap-3 mb-6">
-          <div class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-default">
+        <section *ngIf="!loanService.loading() && loanService.currentUser()?.rol !== Role.COBRADOR" class="grid grid-cols-3 gap-3 mb-6">
+          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">En la Calle</span>
             <span class="text-sm font-black text-white mt-1">
               {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ capitalEnCalle() | number:'1.0-0' }}
             </span>
           </div>
-          <div class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-default">
+          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Esta Semana</span>
             <span class="text-sm font-black text-caterpillar mt-1">
               {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ porCobrarEstaSemana() | number:'1.0-0' }}
             </span>
           </div>
-          <div class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-default">
+          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Rendimiento</span>
             <span class="text-sm font-black text-semantic-emerald mt-1">
               {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ rendimientoEstimado() | number:'1.0-0' }}
+            </span>
+          </div>
+        </section>
+
+        <!-- KPIs operativos para COBRADOR (sin exponer rendimiento global del dueño) -->
+        <section *ngIf="!loanService.loading() && loanService.currentUser()?.rol === Role.COBRADOR" class="grid grid-cols-3 gap-3 mb-6">
+          <div (click)="openMiCajaModal()" title="Ver desglose de mi caja y liquidaciones"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-emerald-500 transition duration-150 group cursor-pointer">
+            <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-emerald-400 transition">Mi Caja</span>
+            <span class="text-sm font-black text-emerald-400 mt-1">
+              {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaTotal() | number:'1.0-0' }}
+            </span>
+          </div>
+          <div (click)="activeTab.set('atrasados')"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-semantic-red transition duration-150 group cursor-pointer">
+            <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-semantic-red transition">Atrasados</span>
+            <span class="text-sm font-black text-semantic-red mt-1">
+              {{ atrasadosCount() }}
+            </span>
+          </div>
+          <div (click)="activeTab.set('hoy')"
+               class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
+            <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Hoy / Al Día</span>
+            <span class="text-sm font-black text-white mt-1">
+              {{ hoyCount() + alDiaCount() }}
             </span>
           </div>
         </section>
@@ -59,6 +88,17 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
              <span class="text-xs font-bold text-white group-hover:text-emerald-500 transition-colors uppercase tracking-wider">Equipo</span>
           </button>
         </section>
+
+        <!-- Buscador rápido en el muro de cobranza -->
+        <div class="relative mb-3">
+          <svg class="w-4 h-4 text-industrial-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input type="text" [(ngModel)]="searchQuery" placeholder="Buscar cliente por nombre, teléfono o cédula..."
+                 class="w-full bg-industrial-dark border border-industrial-border rounded-xl py-2.5 pl-10 pr-8 text-white text-xs focus:outline-none focus:border-caterpillar transition">
+          <button *ngIf="searchQuery" (click)="searchQuery = ''" type="button"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-industrial-muted hover:text-white text-xs font-bold">✕</button>
+        </div>
 
         <!-- Dynamic Cobranza Wall Selector Tabs (Sleek horizontal chips) -->
         <div (wheel)="onWheelScroll($event)" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 scrollbar-none whitespace-nowrap">
@@ -83,10 +123,17 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
           >
             Al Día <span class="ml-1 px-1.5 py-0.2 rounded-full bg-industrial-dark text-white text-[9px] font-mono">{{ alDiaCount() }}</span>
           </button>
+          <button 
+            (click)="activeTab.set('pagados')"
+            [class]="'shrink-0 px-4 py-2 rounded-full text-[11px] font-bold uppercase transition border ' + 
+              (activeTab() === 'pagados' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/70' : 'bg-industrial-surface/40 text-industrial-muted border-industrial-border/60 hover:text-emerald-400 hover:border-emerald-500/30')"
+          >
+            Cancelados <span class="ml-1 px-1.5 py-0.2 rounded-full bg-industrial-dark text-emerald-400 text-[9px] font-mono">{{ pagadosCount() }}</span>
+          </button>
         </div>
 
         <!-- Row 2: Days of the week filter (Sleek horizontal chips, shown only on 'atrasados' or 'dia' tabs) -->
-        <div *ngIf="activeTab() !== 'hoy'" (wheel)="onWheelScroll($event)" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 mb-2 scrollbar-none border-t border-industrial-border/30 pt-3 whitespace-nowrap">
+        <div *ngIf="activeTab() !== 'hoy' && activeTab() !== 'pagados'" (wheel)="onWheelScroll($event)" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 mb-2 scrollbar-none border-t border-industrial-border/30 pt-3 whitespace-nowrap">
           <button 
             (click)="activeDayFilter.set('TODO')"
             [class]="'shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase transition border ' + 
@@ -218,9 +265,15 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                 Estado Cuenta
               </button>
               
-              <button (click)="openAbonoModal(loan)" 
+              <button *ngIf="loan.estado !== LoanStatus.PAID"
+                      (click)="openAbonoModal(loan)" 
                       class="flex-1 bg-caterpillar hover:bg-caterpillar-dark text-industrial-black text-[11px] py-2 rounded-lg font-bold transition duration-150">
                 Registrar Abono
+              </button>
+              <button *ngIf="loan.estado === LoanStatus.PAID && loanService.currentUser()?.rol !== Role.COBRADOR"
+                      (click)="openCreateLoan.emit()"
+                      class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] py-2 rounded-lg font-bold transition duration-150">
+                Renovar Préstamo
               </button>
 
               <!-- Edit button (Lender-Only, blocked for Cobradores) -->
@@ -344,15 +397,46 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                           [class]="'py-2 text-xs font-bold rounded-lg border transition-all ' + (abonoMetodoPago === PaymentMethod.TRANSFERENCIA ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:border-caterpillar/50')">🏦 Transfer.</button>
                 </div>
               </div>
+              <!-- Referencia y Comprobante (SINPE / Transferencia) -->
+              <div *ngIf="abonoMetodoPago !== PaymentMethod.EFECTIVO" class="bg-industrial-surface/50 border border-industrial-border rounded-xl p-3 space-y-2.5">
+                <div>
+                  <label class="block text-[10px] text-caterpillar uppercase font-mono mb-1">Nº Referencia / Comprobante (Opcional)</label>
+                  <input type="text" [(ngModel)]="abonoReferencia" name="abonoReferencia" placeholder="Ej: 98451234"
+                         class="w-full bg-industrial-dark border border-industrial-border rounded-lg p-2.5 text-white text-xs font-mono focus:outline-none focus:border-caterpillar">
+                </div>
+                <div>
+                  <label class="block text-[10px] text-industrial-muted uppercase font-mono mb-1.5">Foto del Comprobante (Opcional)</label>
+                  <div *ngIf="!abonoComprobanteUrl" class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer bg-industrial-dark hover:border-caterpillar border border-industrial-border rounded-lg py-2 px-3 text-[11px] font-bold text-white flex items-center justify-center gap-1.5 transition">
+                      <span>📷 Cámara</span>
+                      <input type="file" accept="image/*" capture="environment" (change)="onComprobanteSelected($event)" [disabled]="uploadingComprobante()" class="hidden">
+                    </label>
+                    <label class="cursor-pointer bg-industrial-dark hover:border-caterpillar border border-industrial-border rounded-lg py-2 px-3 text-[11px] font-bold text-white flex items-center justify-center gap-1.5 transition">
+                      <span>🖼️ Galería</span>
+                      <input type="file" accept="image/*" (change)="onComprobanteSelected($event)" [disabled]="uploadingComprobante()" class="hidden">
+                    </label>
+                  </div>
+                  <div *ngIf="uploadingComprobante()" class="text-[11px] text-caterpillar font-mono mt-1.5 animate-pulse">
+                    Subiendo comprobante...
+                  </div>
+                  <div *ngIf="abonoComprobanteUrl" class="flex items-center justify-between bg-industrial-dark border border-emerald-500/40 rounded-lg p-2 gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img [src]="abonoComprobanteUrl" alt="Comprobante" class="w-10 h-10 object-cover rounded border border-industrial-border shrink-0">
+                      <span class="text-[11px] text-emerald-400 font-bold truncate">Comprobante adjunto</span>
+                    </div>
+                    <button type="button" (click)="abonoComprobanteUrl = ''" class="text-[10px] text-semantic-red hover:underline font-bold shrink-0 px-1.5">Quitar</button>
+                  </div>
+                </div>
+              </div>
               <div>
                 <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Notas / Observaciones</label>
                 <input type="text" [(ngModel)]="abonoNotas" name="abonoNotas" placeholder="Opcional..." 
                        class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-3 text-white text-sm focus:outline-none focus:border-caterpillar">
               </div>
               
-              <button type="submit" 
-                      class="w-full bg-caterpillar hover:bg-caterpillar-dark text-industrial-black py-3 rounded-lg font-black uppercase tracking-wider text-sm transition duration-150 mt-4 shadow-lg">
-                Registrar Abono
+              <button type="submit" [disabled]="uploadingComprobante()"
+                      class="w-full bg-caterpillar hover:bg-caterpillar-dark text-industrial-black py-3 rounded-lg font-black uppercase tracking-wider text-sm transition duration-150 mt-4 shadow-lg disabled:opacity-50">
+                {{ uploadingComprobante() ? 'Subiendo comprobante...' : 'Registrar Abono' }}
               </button>
             </form>
           </div>
@@ -410,6 +494,10 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                 <div class="flex justify-between">
                   <span class="text-industrial-muted">Método de Pago:</span>
                   <span class="text-white font-bold">{{ lastPayment()?.metodoPago }}</span>
+                </div>
+                <div *ngIf="lastPayment()?.referenciaPago" class="flex justify-between">
+                  <span class="text-industrial-muted">Referencia:</span>
+                  <span class="text-caterpillar font-mono font-bold">{{ lastPayment()?.referenciaPago }}</span>
                 </div>
                 <div *ngIf="lastPayment()?.notas" class="flex justify-between">
                   <span class="text-industrial-muted">Notas:</span>
@@ -560,6 +648,9 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                             [class]="'text-[8px] font-bold uppercase rounded px-1 mt-0.5 inline-block ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
                         {{ pay.metodoPago }}
                       </span>
+                      <span *ngIf="pay.referenciaPago" class="text-[9px] text-caterpillar font-mono ml-1">Ref: {{ pay.referenciaPago }}</span>
+                      <button *ngIf="pay.comprobanteUrl" type="button" (click)="previewComprobanteUrl.set(pay.comprobanteUrl)"
+                              class="text-[9px] text-emerald-400 hover:underline font-bold ml-1.5">📎 Ver comprobante</button>
                     </div>
                     <div class="flex flex-col items-end justify-between">
                       <div class="flex items-center gap-1.5">
@@ -741,6 +832,132 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
         </div>
       </div>
 
+      <!-- MODAL 6: Resumen Financiero y Caja del Día (PRESTAMISTA) -->
+      <div *ngIf="showFinancialModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
+          <div class="flex justify-between items-center mb-4 mt-1">
+            <div>
+              <h2 class="text-lg font-black text-white uppercase tracking-tight">Resumen Financiero</h2>
+              <p class="text-[10px] text-caterpillar font-mono uppercase">CARTERA REAL Y CAJA POR PERÍODO</p>
+            </div>
+            <button (click)="showFinancialModal.set(false)" class="text-industrial-muted hover:text-caterpillar">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <!-- Selector de período -->
+          <div class="flex gap-2 mb-4">
+            <button (click)="loadFinancialSummary('today')" [class]="financialRange() === 'today' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Hoy</button>
+            <button (click)="loadFinancialSummary('week')" [class]="financialRange() === 'week' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">7 Días</button>
+            <button (click)="loadFinancialSummary('month')" [class]="financialRange() === 'month' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Este Mes</button>
+          </div>
+
+          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Calculando resumen financiero...</div>
+
+          <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
+            <!-- Recaudación del período -->
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-industrial-muted uppercase font-mono">Recaudado ({{ financialSummary().collections.count }} pagos)</span>
+                <span class="text-lg font-black text-emerald-400 font-mono">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.total | number:'1.0-0' }}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">Efectivo</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.EFECTIVO | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">SINPE</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.SINPE | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">Transfer.</span>
+                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.TRANSFERENCIA | number:'1.0-0' }}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono pt-1 border-t border-industrial-border/50">
+                <div><span class="text-industrial-muted">Cuotas/Cap:</span> <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.ABONO_CAPITAL | number:'1.0-0' }}</span></div>
+                <div><span class="text-industrial-muted">Rentas:</span> <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.CUOTA_RENTA | number:'1.0-0' }}</span></div>
+                <div><span class="text-industrial-muted">Moras:</span> <span class="text-rose-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.PAGO_MORA | number:'1.0-0' }}</span></div>
+              </div>
+            </div>
+
+            <!-- Cartera real -->
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
+              <p class="text-[10px] text-caterpillar uppercase font-bold mb-1">Desglose de Cartera Activa ({{ financialSummary().portfolio.activeLoansCount }} activos · {{ financialSummary().portfolio.paidLoansCount }} cancelados)</p>
+              <div class="flex justify-between"><span class="text-industrial-muted">Capital Principal Pendiente:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.capitalPendiente | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Interés por Cobrar:</span><span class="text-caterpillar font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesPendiente | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Moras Pendientes:</span><span class="text-semantic-red font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.morasPendientes | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between border-t border-industrial-border/60 pt-2"><span class="text-white font-bold">Total en la Calle:</span><span class="text-white font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.carteraTotalPendiente | number:'1.0-0' }}</span></div>
+            </div>
+
+            <!-- Rendimiento histórico separado -->
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
+              <p class="text-[10px] text-emerald-400 uppercase font-bold mb-1">Rendimiento Histórico (Separado)</p>
+              <div class="flex justify-between"><span class="text-industrial-muted">Interés / Rentas Cobradas:</span><span class="text-emerald-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesCobrado | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Moras Cobradas:</span><span class="text-rose-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.morasCobradas | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between border-t border-industrial-border pt-2"><span class="text-emerald-400 font-bold">Ganancia Total Cobrada:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.gananciaTotalCobrada | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Interés Pactado Total (sin moras):</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesProyectado | number:'1.0-0' }}</span></div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 mt-5">
+            <button (click)="exportPortfolioCsv()" class="flex-1 bg-industrial-surface border border-caterpillar/40 text-caterpillar hover:bg-caterpillar hover:text-industrial-black text-xs font-black py-3 rounded-lg transition uppercase tracking-wider">
+              Exportar Cartera CSV
+            </button>
+            <button (click)="showFinancialModal.set(false)" class="flex-1 bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase tracking-wider">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 7: Mi Caja y Liquidaciones (COBRADOR) -->
+      <div *ngIf="showMiCajaModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-industrial-dark w-full max-w-md rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div class="h-1 bg-emerald-500 -mx-6 -mt-6 mb-4"></div>
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="text-lg font-black text-white uppercase tracking-tight">Mi Caja Pendiente</h2>
+              <p class="text-[10px] text-emerald-400 font-mono uppercase">SALDOS POR ENTREGAR AL ADMINISTRADOR</p>
+            </div>
+            <button (click)="showMiCajaModal.set(false)" class="text-industrial-muted hover:text-caterpillar">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono mb-4">
+            <div class="flex justify-between"><span class="text-industrial-muted">Efectivo:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoEfectivo | number:'1.0-0' }}</span></div>
+            <div class="flex justify-between"><span class="text-industrial-muted">SINPE Móvil:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoSinpe | number:'1.0-0' }}</span></div>
+            <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoTransferencia | number:'1.0-0' }}</span></div>
+            <div class="flex justify-between border-t border-industrial-border pt-2 text-sm"><span class="text-emerald-400 font-bold">TOTAL EN CAJA:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaTotal() | number:'1.0-0' }}</span></div>
+          </div>
+          <p class="text-[10px] text-industrial-muted uppercase font-mono mb-2">Últimas Liquidaciones</p>
+          <div class="space-y-2 max-h-48 overflow-y-auto mb-4">
+            <div *ngIf="misLiquidaciones().length === 0" class="text-center py-4 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">Sin liquidaciones previas.</div>
+            <div *ngFor="let liq of misLiquidaciones()" class="bg-industrial-surface border border-industrial-border p-2.5 rounded-lg text-[11px] font-mono flex justify-between items-center">
+              <span class="text-industrial-muted">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+              <span class="text-emerald-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTotal | number:'1.0-0' }}</span>
+            </div>
+          </div>
+          <button (click)="showMiCajaModal.set(false)" class="w-full bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase">
+            Cerrar y volver
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL 8: Vista previa de comprobante -->
+      <div *ngIf="previewComprobanteUrl()" (click)="previewComprobanteUrl.set(null)"
+           class="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark border border-industrial-border rounded-2xl p-4 max-w-md w-full space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-white uppercase tracking-wider">Comprobante de Pago</span>
+            <button (click)="previewComprobanteUrl.set(null)" class="text-industrial-muted hover:text-caterpillar text-sm font-bold px-2">✕</button>
+          </div>
+          <img [src]="previewComprobanteUrl()" alt="Comprobante de pago" class="w-full max-h-[70vh] object-contain rounded-lg border border-industrial-border bg-black">
+        </div>
+      </div>
+
     </div>
   `,
   styles: [`
@@ -759,6 +976,7 @@ export class DashboardComponent implements OnInit {
   LoanFrecuencia = LoanFrecuencia;
   PaymentTipo = PaymentTipo;
   loanService = inject(LoanService);
+  private clientService = inject(ClientService);
   toastService = inject(ToastService);
   adminService = inject(AdminService);
   private shareService = inject(ShareService);
@@ -772,13 +990,22 @@ export class DashboardComponent implements OnInit {
 
 
   // States
-  activeTab = signal<'atrasados' | 'hoy' | 'dia'>('hoy');
+  activeTab = signal<'atrasados' | 'hoy' | 'dia' | 'pagados'>('hoy');
   activeDayFilter = signal<string>('TODO');
+  searchQuery = '';
   showEditModal = signal<boolean>(false);
   showAbonoModal = signal<boolean>(false);
   showStatementModal = signal<boolean>(false);
   showCobradoresModal = signal<boolean>(false);
   showCondonarModal = signal<boolean>(false);
+  showFinancialModal = signal<boolean>(false);
+  loadingFinancial = signal<boolean>(false);
+  financialRange = signal<'today' | 'week' | 'month'>('today');
+  financialSummary = signal<any | null>(null);
+  showMiCajaModal = signal<boolean>(false);
+  miCajaTotal = signal<number>(0);
+  miCajaDetalle = signal<{ saldoEfectivo: number; saldoSinpe: number; saldoTransferencia: number }>({ saldoEfectivo: 0, saldoSinpe: 0, saldoTransferencia: 0 });
+  misLiquidaciones = signal<any[]>([]);
   selectedLoanForCondonar: Loan | null = null;
   condonarMonto: number | null = null;
   condonarMotivo: string = '';
@@ -873,6 +1100,10 @@ export class DashboardComponent implements OnInit {
   };
   abonoMonto: number | null = null;
   abonoNotas: string = '';
+  abonoReferencia: string = '';
+  abonoComprobanteUrl: string = '';
+  uploadingComprobante = signal<boolean>(false);
+  previewComprobanteUrl = signal<string | null>(null);
   abonoMetodoPago: PaymentMethod = PaymentMethod.EFECTIVO;
   abonoTipoPago: 'CUOTA_RENTA' | 'ABONO_CAPITAL' = 'CUOTA_RENTA';
   /** Mora portion of the active preset — used to split into condonarMora + addPayment */
@@ -888,6 +1119,7 @@ export class DashboardComponent implements OnInit {
   atrasadosCount = signal<number>(0);
   hoyCount = signal<number>(0);
   alDiaCount = signal<number>(0);
+  pagadosCount = signal<number>(0);
 
   // Read signals
   loans = this.loanService.loans;
@@ -909,9 +1141,13 @@ export class DashboardComponent implements OnInit {
     let atrasados = 0;
     let hoy = 0;
     let aldia = 0;
+    let pagados = 0;
 
     list.forEach(l => {
-      if (l.estado === LoanStatus.PAID) return;
+      if (l.estado === LoanStatus.PAID) {
+        pagados++;
+        return;
+      }
 
       const status = getLoanPortfolioStatus(l, tz, diasMinimos);
       if (status === 'ATRASADO') {
@@ -926,6 +1162,93 @@ export class DashboardComponent implements OnInit {
     this.atrasadosCount.set(atrasados);
     this.hoyCount.set(hoy);
     this.alDiaCount.set(aldia);
+    this.pagadosCount.set(pagados);
+
+    if (this.loanService.currentUser()?.rol === Role.COBRADOR) {
+      void this.loadMiCaja();
+    }
+  }
+
+  async loadMiCaja() {
+    const uid = this.loanService.currentUser()?.id;
+    if (!uid) return;
+    try {
+      const res = await this.loanService.getCajaCobrador(uid);
+      this.miCajaDetalle.set({
+        saldoEfectivo: Number(res.caja?.saldoEfectivo || 0),
+        saldoSinpe: Number(res.caja?.saldoSinpe || 0),
+        saldoTransferencia: Number(res.caja?.saldoTransferencia || 0)
+      });
+      this.miCajaTotal.set(Number(res.total || 0));
+    } catch (_) {}
+  }
+
+  async openMiCajaModal() {
+    this.showMiCajaModal.set(true);
+    await this.loadMiCaja();
+    try {
+      const list = await this.loanService.getLiquidaciones();
+      this.misLiquidaciones.set(list || []);
+    } catch (_) {}
+  }
+
+  async openFinancialSummaryModal() {
+    this.showFinancialModal.set(true);
+    await this.loadFinancialSummary(this.financialRange());
+  }
+
+  async loadFinancialSummary(range: 'today' | 'week' | 'month') {
+    this.financialRange.set(range);
+    this.loadingFinancial.set(true);
+    const tz = this.loanService.settings()?.timezone || 'America/Costa_Rica';
+    const now = new Date();
+    const to = getDateStringInTimezone(now, tz);
+    let from = to;
+    if (range === 'week') {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 6);
+      from = getDateStringInTimezone(d, tz);
+    } else if (range === 'month') {
+      from = `${to.slice(0, 7)}-01`;
+    }
+    try {
+      const summary = await this.loanService.getFinancialSummary(from, to);
+      this.financialSummary.set(summary);
+    } catch {
+      this.toastService.error('Error al cargar el resumen financiero');
+    } finally {
+      this.loadingFinancial.set(false);
+    }
+  }
+
+  exportPortfolioCsv() {
+    const rows = this.loans();
+    const headers = ['Cliente', 'Telefono', 'Cedula', 'Modalidad', 'Frecuencia', 'Estado', 'MontoOriginal', 'TotalAPagar', 'Cuota', 'Multas', 'BalancePendiente'];
+    const escape = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      headers.join(','),
+      ...rows.map(l => [
+        escape(l.client?.nombre || ''),
+        escape(l.client?.telefono || ''),
+        escape(l.client?.numeroIdentificacion || ''),
+        escape(l.modalidad || 'TRADICIONAL'),
+        escape(l.frecuenciaPago || 'SEMANAL'),
+        escape(l.estado),
+        Number(l.montoOriginal || 0),
+        Number(l.totalAPagar || 0),
+        Number(l.cuotaSemanal || 0),
+        Number(l.multasAcumuladas || 0),
+        Number(l.balancePendiente || 0)
+      ].join(','))
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cartera_catloan_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toastService.success('Cartera exportada en CSV');
   }
 
   getLoansCountForDay(dayKey: string): number {
@@ -943,10 +1266,21 @@ export class DashboardComponent implements OnInit {
 
   filteredLoans(): Loan[] {
     const list = this.loans();
-    const today = this.currentWeekday;
     const dayF = this.activeDayFilter();
+    const q = this.searchQuery.trim().toLowerCase();
 
     return list.filter(l => {
+      if (q) {
+        const name = (l.client?.nombre || '').toLowerCase();
+        const phone = (l.client?.telefono || '').toLowerCase();
+        const doc = (l.client?.numeroIdentificacion || '').toLowerCase();
+        if (!name.includes(q) && !phone.includes(q) && !doc.includes(q)) return false;
+      }
+
+      if (this.activeTab() === 'pagados') {
+        return l.estado === LoanStatus.PAID;
+      }
+
       if (l.estado === LoanStatus.PAID) return false;
 
       // Filter by day of week if specified (and tab is not 'hoy')
@@ -1274,9 +1608,27 @@ export class DashboardComponent implements OnInit {
     this.selectedLoanForAbono = loan;
     this.abonoMonto = Number(loan.cuotaSemanal);
     this.abonoNotas = '';
+    this.abonoReferencia = '';
+    this.abonoComprobanteUrl = '';
     this.abonoMetodoPago = PaymentMethod.EFECTIVO;
     this.abonoTipoPago = loan.modalidad === 'ALQUILER' ? 'CUOTA_RENTA' : 'ABONO_CAPITAL';
     this.showAbonoModal.set(true);
+  }
+
+  async onComprobanteSelected(event: any) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    this.uploadingComprobante.set(true);
+    try {
+      const url = await this.clientService.uploadComprobantePhoto(file);
+      this.abonoComprobanteUrl = url;
+      this.toastService.success('Comprobante adjuntado');
+    } catch (err: any) {
+      this.toastService.error(err.message || 'Error al subir el comprobante');
+    } finally {
+      this.uploadingComprobante.set(false);
+      if (event?.target) event.target.value = null;
+    }
   }
 
   async onSubmitAbono(event: Event) {
@@ -1296,6 +1648,9 @@ export class DashboardComponent implements OnInit {
           : Math.min(this.abonoMonto, pendingMora);
       const cuotasAmount = Math.max(0, this.abonoMonto - moraAmount);
 
+      const refToSend = this.abonoMetodoPago !== PaymentMethod.EFECTIVO ? this.abonoReferencia.trim() : '';
+      const imgToSend = this.abonoMetodoPago !== PaymentMethod.EFECTIVO ? this.abonoComprobanteUrl : '';
+
       // Step 1: Pay mora first using PAGO_MORA so it counts for caja and clears multasAcumuladas
       // without advancing installment progress.
       let moraPayment = null;
@@ -1305,7 +1660,9 @@ export class DashboardComponent implements OnInit {
           moraAmount,
           this.abonoNotas || 'Pago de mora atrasada',
           this.abonoMetodoPago,
-          PaymentTipo.PAGO_MORA
+          PaymentTipo.PAGO_MORA,
+          refToSend || undefined,
+          imgToSend || undefined
         );
       }
 
@@ -1317,7 +1674,9 @@ export class DashboardComponent implements OnInit {
           cuotasAmount,
           this.abonoNotas,
           this.abonoMetodoPago,
-          loan.modalidad === 'ALQUILER' ? (this.abonoTipoPago as any) : undefined
+          loan.modalidad === 'ALQUILER' ? (this.abonoTipoPago as any) : undefined,
+          refToSend || undefined,
+          imgToSend || undefined
         );
       }
 
