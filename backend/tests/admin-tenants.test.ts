@@ -65,7 +65,7 @@ describe('Admin Tenant Edit (PUT /api/admin/tenants/:id)', () => {
     const res = await request(app)
       .put('/api/admin/tenants/lender_1')
       .set('Authorization', `Bearer ${lenderToken}`)
-      .send({ nombre: 'Nuevo', username: 'nuevo', telefono: '+50688889999' });
+      .send({ nombre: 'Nuevo', telefono: '+50688889999' });
     expect(res.status).toBe(403);
   });
 
@@ -73,25 +73,26 @@ describe('Admin Tenant Edit (PUT /api/admin/tenants/:id)', () => {
     const res = await request(app)
       .put('/api/admin/tenants/lender_1')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ nombre: '', username: 'ab', telefono: '123' });
+      .send({ nombre: '', telefono: '123' });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
-  it('updates tenant info and strips password from response', async () => {
+  it('updates tenant info (keeping username immutable) and strips password from response', async () => {
     const res = await request(app)
       .put('/api/admin/tenants/lender_1')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         nombre: 'Prestamista Actualizado',
-        username: 'lender_new',
         email: 'new@test.com',
         telefono: '+50670001111',
+        observaciones: 'Cliente puntual, paga por SINPE',
       });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.tenant.nombre).toBe('Prestamista Actualizado');
-    expect(res.body.tenant.username).toBe('lender_new');
+    expect(res.body.tenant.username).toBe('lender1');
+    expect(res.body.tenant.observaciones).toBe('Cliente puntual, paga por SINPE');
     expect(res.body.tenant.password).toBeUndefined();
   });
 });

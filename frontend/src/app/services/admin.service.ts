@@ -15,6 +15,7 @@ export interface Tenant {
   isTrial?: boolean;
   fechaPruebaFin?: string;
   paymentDate?: string;
+  observaciones?: string | null;
   createdAt: string;
   _count?: {
     cobradores: number;
@@ -133,7 +134,7 @@ updateTenantPhone(id: string, telefono: string): import('rxjs').Observable<any> 
 
   async updateTenant(
     id: string,
-    data: { nombre: string; username: string; email?: string | null; telefono: string; password?: string }
+    data: { nombre: string; email?: string | null; telefono: string; observaciones?: string | null; password?: string }
   ): Promise<Tenant> {
     const res = await firstValueFrom(
       this.http.put<{ success: boolean; tenant: Tenant }>(`${this.apiUrl}/admin/tenants/${id}`, data, this.getHeaders())

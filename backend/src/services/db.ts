@@ -36,6 +36,7 @@ export interface MemoryUser {
   isTrial?: boolean;
   fechaPruebaFin?: Date;
   paymentDate?: Date;
+  observaciones?: string | null;
   createdAt: Date;
 }
 

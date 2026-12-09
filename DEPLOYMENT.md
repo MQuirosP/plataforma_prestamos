@@ -31,7 +31,7 @@ The backend is hosted on Render (URL: `https://plataforma-prestamos-g2nw.onrende
 
 - To deploy, configure your Render Web Service with:
   - **Root Directory:** `backend`
-  - **Build Command:** `npm install && npx prisma generate && npm run build`
+  - **Build Command:** `npm install && npx prisma generate && npx prisma migrate deploy && npm run build`
   - **Start Command:** `npm run start`
 - If you connect the repository using Render's **Git Provider** integration, deployments will happen automatically whenever you push to the `main` branch.
 - If connected via the public Git URL, deployments must be triggered manually from the Render dashboard.

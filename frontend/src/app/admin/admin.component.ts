@@ -255,8 +255,8 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
               </div>
 
 
-              <!-- Row 2: Phone + Email -->
-              <div class="flex items-center gap-2 flex-wrap mb-3 relative">
+                <!-- Row 2: Phone + Email -->
+                <div class="flex items-center gap-2 flex-wrap mb-3 relative">
                 <button (click)="togglePhoneDropdown(tenant.id, $event)" class="hover:text-semantic-emerald flex items-center gap-1 text-[11px] text-industrial-muted font-mono transition focus:outline-none">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                   {{ tenant.telefono }}
@@ -286,6 +286,10 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
                 </div>
               </div>
+
+              <p *ngIf="tenant.observaciones" class="text-[10px] text-industrial-muted bg-industrial-surface/50 border border-industrial-border/40 rounded px-2.5 py-1.5 mb-3 line-clamp-2" [title]="tenant.observaciones">
+                {{ tenant.observaciones }}
+              </p>
 
               <!-- Row 3: Stats strip -->
               <div class="flex items-center justify-around bg-industrial-surface/50 border border-industrial-border/60 rounded-xl p-3 mb-3">
@@ -756,9 +760,9 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
         </div>
 
         <div>
-          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Username</label>
-          <input type="text" [(ngModel)]="editTenantForm.username" name="editUsername" required
-                 class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm font-mono focus:outline-none focus:border-caterpillar">
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Username (No editable)</label>
+          <input type="text" [value]="'@' + (editingTenant()?.username || '')" disabled
+                 class="w-full bg-industrial-surface/50 border border-industrial-border/50 rounded-lg p-2.5 text-industrial-muted text-sm font-mono cursor-not-allowed">
         </div>
 
         <div>
@@ -771,6 +775,12 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
           <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Teléfono (WhatsApp)</label>
           <input type="tel" [(ngModel)]="editTenantForm.telefono" name="editTelefono" required
                  class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm font-mono focus:outline-none focus:border-caterpillar">
+        </div>
+
+        <div>
+          <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Observaciones (Opcional)</label>
+          <textarea [(ngModel)]="editTenantForm.observaciones" name="editObservaciones" rows="2" placeholder="Notas internas sobre este prestamista..."
+                    class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-caterpillar resize-none"></textarea>
         </div>
 
         <div>
@@ -901,9 +911,9 @@ export class AdminComponent implements OnInit {
   isSavingTenant = signal<boolean>(false);
   editTenantForm = {
     nombre: '',
-    username: '',
     email: '',
     telefono: '',
+    observaciones: '',
     password: ''
   };
 
@@ -911,9 +921,9 @@ export class AdminComponent implements OnInit {
     this.editingTenant.set(tenant);
     this.editTenantForm = {
       nombre: tenant.nombre || '',
-      username: tenant.username || '',
       email: tenant.email || '',
       telefono: tenant.telefono || '',
+      observaciones: tenant.observaciones || '',
       password: ''
     };
   }
@@ -931,9 +941,9 @@ export class AdminComponent implements OnInit {
     try {
       const updated = await this.adminService.updateTenant(tenant.id, {
         nombre: this.editTenantForm.nombre,
-        username: this.editTenantForm.username,
         email: this.editTenantForm.email || null,
         telefono: this.editTenantForm.telefono,
+        observaciones: this.editTenantForm.observaciones || null,
         ...(this.editTenantForm.password ? { password: this.editTenantForm.password } : {})
       });
       this.tenants.update(curr => curr.map(t => (t.id === tenant.id ? { ...t, ...updated } : t)));

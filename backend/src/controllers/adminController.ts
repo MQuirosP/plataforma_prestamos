@@ -345,18 +345,17 @@ export async function updateTenant(req: AuthenticatedRequest, res: Response, nex
   if (req.user?.rol !== Role.ADMIN) return res.status(403).json({ error: 'Denegado' });
   try {
     const { id } = req.params;
-    const { nombre, username, email, telefono, password } = req.body;
+    const { nombre, email, telefono, observaciones, password } = req.body;
 
     const cleanNombre = sanitizeString(nombre, 100);
-    const cleanUsername = sanitizeUsername(username);
     const cleanTelefono = sanitizePhone(telefono);
     const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+    const cleanObservaciones = observaciones && String(observaciones).trim()
+      ? sanitizeString(observaciones, 1000)
+      : null;
 
     if (!cleanNombre) {
       return res.status(400).json({ error: 'El nombre es obligatorio.' });
-    }
-    if (!cleanUsername || cleanUsername.length < 3) {
-      return res.status(400).json({ error: 'Username no es válido (mínimo 3 caracteres, sin espacios ni caracteres especiales).' });
     }
     if (!cleanTelefono || cleanTelefono.length < 8) {
       return res.status(400).json({ error: 'El número de teléfono proporcionado no es válido.' });
@@ -370,9 +369,9 @@ export async function updateTenant(req: AuthenticatedRequest, res: Response, nex
       if (!user) return res.status(404).json({ error: 'Prestamista no encontrado' });
 
       user.nombre = cleanNombre;
-      (user as any).username = cleanUsername;
       user.email = cleanEmail || '';
       user.telefono = cleanTelefono;
+      user.observaciones = cleanObservaciones;
       return res.json({ success: true, tenant: user });
     }
 
@@ -383,9 +382,9 @@ export async function updateTenant(req: AuthenticatedRequest, res: Response, nex
 
     const dataToUpdate: any = {
       nombre: cleanNombre,
-      username: cleanUsername,
       email: cleanEmail,
       telefono: cleanTelefono,
+      observaciones: cleanObservaciones,
     };
 
     if (password && String(password).trim().length > 0) {

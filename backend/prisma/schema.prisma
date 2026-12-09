@@ -87,6 +87,7 @@ model User {
   isTrial         Boolean           @default(false)
   fechaPruebaFin  DateTime?
   paymentDate     DateTime?
+  observaciones   String?
   /// Solo aplica cuando rol = COBRADOR — apunta al prestamista dueño
   prestamistaId   String?
   prestamista     User?             @relation("CobradorPrestamista", fields: [prestamistaId], references: [id])
