@@ -1224,14 +1224,16 @@ export class DashboardComponent implements OnInit {
         });
       }
 
+      const balanceSinMora = Math.max(0, balance - multas);
+      const cuotasMonto = hasOverdue ? Math.min(cuotasAtrasadas * cuota, balanceSinMora) : 0;
+      const alDiaAmount = Math.min(cuotasMonto + multas, balance);
+      const isSameAsLiquidacion = balance > cuota && alDiaAmount >= balance;
+
       if (hasOverdue || hasMora) {
-        const cuotasMonto = hasOverdue ? Math.min(cuotasAtrasadas * cuota, balance) : 0;
-        const totalAlDia = cuotasMonto + multas;
+        // Skip if same amount as "1 Cuota" (only 1 overdue, no mora) or same as "Liquidación Total"
+        const isSameAsOneCuota = alDiaAmount === Math.min(cuota, balance) && !hasMora;
 
-        // Skip if same amount as "1 Cuota" (only 1 overdue, no mora)
-        const isDuplicate = totalAlDia === Math.min(cuota, balance) && !hasMora;
-
-        if (!isDuplicate) {
+        if (!isSameAsOneCuota && !isSameAsLiquidacion) {
           let label: string;
           if (hasOverdue && hasMora) {
             label = cuotasAtrasadas > 1
@@ -1245,7 +1247,7 @@ export class DashboardComponent implements OnInit {
 
           presets.push({
             label,
-            amount: Math.min(totalAlDia, balance),
+            amount: alDiaAmount,
             moraAmount: hasMora ? multas : 0,
             ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
             highlight: true
@@ -1255,7 +1257,13 @@ export class DashboardComponent implements OnInit {
 
       // 3. Liquidación Total — balance already includes mora (backend formula)
       if (balance > cuota) {
-        presets.push({ label: 'Liquidación Total', amount: balance });
+        presets.push({
+          label: 'Liquidación Total',
+          amount: balance,
+          moraAmount: hasMora ? multas : 0,
+          ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
+          highlight: isSameAsLiquidacion
+        });
       }
     }
 
