@@ -72,6 +72,15 @@ import { ShareService } from '../services/share.service';
                 {{ lastPayment.metodoPago }}
               </span>
             </div>
+            <div *ngIf="lastPayment.referenciaPago" class="flex justify-between items-center text-xs">
+              <span class="text-industrial-muted uppercase font-mono">Referencia:</span>
+              <span class="text-caterpillar text-xs font-mono font-bold">{{ lastPayment.referenciaPago }}</span>
+            </div>
+            <div *ngIf="lastPayment.comprobanteUrl" class="flex justify-between items-center text-xs">
+              <span class="text-industrial-muted uppercase font-mono">Comprobante:</span>
+              <button type="button" (click)="previewComprobanteUrl.set(lastPayment.comprobanteUrl)"
+                      class="text-emerald-400 hover:underline text-xs font-bold">📎 Ver foto</button>
+            </div>
             <div *ngIf="lastPayment.notas" class="flex justify-between items-center text-xs">
               <span class="text-industrial-muted uppercase font-mono">Notas:</span>
               <span class="text-white text-xs font-mono">{{ lastPayment.notas }}</span>
@@ -217,6 +226,9 @@ import { ShareService } from '../services/share.service';
                         [class]="'text-[9px] font-bold uppercase rounded px-1.5 py-0.5 mt-0.5 inline-block ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
                         {{ pay.metodoPago }}
                       </span>
+                      <span *ngIf="pay.referenciaPago" class="text-[10px] text-caterpillar font-mono">Ref: {{ pay.referenciaPago }}</span>
+                      <button *ngIf="pay.comprobanteUrl" type="button" (click)="previewComprobanteUrl.set(pay.comprobanteUrl)"
+                              class="text-[10px] text-emerald-400 hover:underline font-bold">📎 Ver comprobante</button>
                     </div>
                     <span class="text-[11px] text-white font-mono block">{{ pay.fechaPago | date:'dd/MM/yyyy HH:mm' }}</span>
                     <span *ngIf="pay.notas" class="text-[10px] text-industrial-muted block italic">{{ pay.notas }}</span>
@@ -416,6 +428,15 @@ import { ShareService } from '../services/share.service';
               <span class="text-industrial-muted text-xs">Cliente:</span>
               <span class="text-white font-mono text-xs truncate max-w-[150px]">{{ loan.clienteNombre }}</span>
             </div>
+            <div *ngIf="viewingReceipt.referenciaPago" class="flex justify-between border-b border-industrial-border/30 pb-2">
+              <span class="text-industrial-muted text-xs">Referencia:</span>
+              <span class="text-caterpillar font-mono text-xs font-bold">{{ viewingReceipt.referenciaPago }}</span>
+            </div>
+            <div *ngIf="viewingReceipt.comprobanteUrl" class="flex justify-between border-b border-industrial-border/30 pb-2">
+              <span class="text-industrial-muted text-xs">Comprobante:</span>
+              <button type="button" (click)="previewComprobanteUrl.set(viewingReceipt.comprobanteUrl)"
+                      class="text-emerald-400 hover:underline text-xs font-bold">📎 Ver foto</button>
+            </div>
             <div class="flex justify-between pt-2">
               <span class="text-industrial-muted font-bold text-xs uppercase">Monto Recibido:</span>
               <span class="text-caterpillar font-black text-sm">
@@ -456,10 +477,23 @@ import { ShareService } from '../services/share.service';
         </div>
       </div>
 
+      <!-- COMPROBANTE PREVIEW MODAL -->
+      <div *ngIf="previewComprobanteUrl()" (click)="previewComprobanteUrl.set(null)"
+           class="fixed inset-0 z-[110] bg-black/90 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark border border-industrial-border rounded-2xl p-4 max-w-md w-full space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-white uppercase tracking-wider">Comprobante de Pago</span>
+            <button (click)="previewComprobanteUrl.set(null)" class="text-industrial-muted hover:text-caterpillar text-sm font-bold px-2">✕</button>
+          </div>
+          <img [src]="previewComprobanteUrl()" alt="Comprobante de pago" class="w-full max-h-[70vh] object-contain rounded-lg border border-industrial-border bg-black">
+        </div>
+      </div>
+
   `
 })
 export class LoanStatementComponent {
   viewingReceipt: any = null;
+  previewComprobanteUrl = signal<string | null>(null);
   isExporting = false;
 
   viewReceipt(pay: any) {

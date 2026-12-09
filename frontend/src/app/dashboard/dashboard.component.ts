@@ -499,6 +499,11 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                   <span class="text-industrial-muted">Referencia:</span>
                   <span class="text-caterpillar font-mono font-bold">{{ lastPayment()?.referenciaPago }}</span>
                 </div>
+                <div *ngIf="lastPayment()?.comprobanteUrl" class="flex justify-between">
+                  <span class="text-industrial-muted">Comprobante:</span>
+                  <button type="button" (click)="previewComprobanteUrl.set(lastPayment()!.comprobanteUrl!)"
+                          class="text-emerald-400 hover:underline font-bold text-xs">📎 Ver foto</button>
+                </div>
                 <div *ngIf="lastPayment()?.notas" class="flex justify-between">
                   <span class="text-industrial-muted">Notas:</span>
                   <span class="text-white italic text-[11px]">{{ lastPayment()?.notas }}</span>
