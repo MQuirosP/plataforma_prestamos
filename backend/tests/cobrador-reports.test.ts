@@ -138,6 +138,8 @@ describe('Cobrador Caja Isolation & Financial Reports', () => {
     expect(res.body.portfolio.morasCobradas).toBe(0);
     expect(res.body.portfolio.gananciaTotalCobrada).toBe(10000);
     expect(res.body.portfolio.interesProyectado).toBe(50000);
+    expect(res.body.portfolio.capitalTotalColocado).toBe(100000);
+    expect(res.body.portfolio.roiPorcentaje).toBe(10);
     expect(res.body.portfolio.utilidadRealizada).toBe(10000);
     expect(res.body.collections.total).toBe(30000);
     expect(res.body.collections.byMethod.SINPE).toBe(30000);

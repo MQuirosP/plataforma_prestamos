@@ -62,4 +62,29 @@ describe('FineService Sub-account Accounting (Patito case)', () => {
     const res = calculateAndSetPenalties(loan, dec9, 3, 'America/Costa_Rica');
     expect(res.multasAcumuladas).toBe(0);
   });
+
+  it('continues accruing daily fines after PAGO_MORA + partial installment payments (gota a gota CR)', () => {
+    const loan = {
+      ...baseLoan,
+      payments: [
+        // Dec 5: cleared 96 days of accumulated fines
+        { id: 'pay_mora_1', montoAbonado: 480000, tipoPago: 'PAGO_MORA', fechaPago: new Date('2026-12-05T21:40:32.308Z') },
+        // Dec 9: cleared 4 days of fines (Dec 6-9)
+        { id: 'pay_mora_2', montoAbonado: 20000, tipoPago: 'PAGO_MORA', fechaPago: new Date('2026-12-09T18:42:25.443Z') },
+        // Dec 9: paid 3 installments (still overdue: oldest unpaid is Sep 21)
+        { id: 'pay_cap_1', montoAbonado: 10000, tipoPago: 'ABONO_CAPITAL', fechaPago: new Date('2026-12-09T19:13:58.214Z') },
+        { id: 'pay_cap_2', montoAbonado: 20000, tipoPago: 'ABONO_CAPITAL', fechaPago: new Date('2026-12-09T20:00:00.000Z') },
+      ],
+    };
+
+    // On Dec 10 (1 day after Dec 9), loan is still overdue -> 1 * 5,000 = 5,000 (not 0!)
+    const dec10 = new Date('2026-12-10T16:45:00.000Z');
+    const resDec10 = calculateAndSetPenalties(loan, dec10, 3, 'America/Costa_Rica');
+    expect(resDec10.multasAcumuladas).toBe(5000);
+
+    // On Dec 12 (3 days after Dec 9) -> 3 * 5,000 = 15,000
+    const dec12 = new Date('2026-12-12T16:45:00.000Z');
+    const resDec12 = calculateAndSetPenalties(loan, dec12, 3, 'America/Costa_Rica');
+    expect(resDec12.multasAcumuladas).toBe(15000);
+  });
 });

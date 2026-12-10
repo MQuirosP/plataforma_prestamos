@@ -74,24 +74,11 @@ export function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrim
   }
 
   const todayStr = getDateStringInTimezone(today, timezone);
-  const startStr = getDateStringInTimezone(loan.fechaInicio, timezone);
   const cuotaAmount = Number(loan.cuotaSemanal);
-  
-  // Calculate total payments received
+  const fine = Number(loan.fineAmount);
+  const graceDays = Number(loan.graceDays || 0);
   const payments = loan.payments || [];
   const isAlquiler = loan.modalidad === 'ALQUILER';
-  const freq = loan.frecuenciaPago || 'SEMANAL';
-  
-  let numCuotasAbonadas = 0;
-  if (isAlquiler) {
-    const totalAbonadoRenta = payments.filter((p: any) => p.tipoPago === 'CUOTA_RENTA').reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
-    numCuotasAbonadas = Math.floor(totalAbonadoRenta / cuotaAmount);
-  } else {
-    const totalAbonado = payments
-      .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA')
-      .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
-    numCuotasAbonadas = Math.floor(totalAbonado / cuotaAmount);
-  }
 
   // Generate due dates since startStr up to todayStr
   const dueDates = getDueDateList(
@@ -106,33 +93,90 @@ export function calculateAndSetPenalties(loan: any, today: Date, diasMinimosPrim
     today
   );
 
-  const N = dueDates.length; // number of installments that have fallen due
-  const P = numCuotasAbonadas; // number of installments fully covered by payments
+  if (dueDates.length === 0) {
+    loan.multasAcumuladas = 0;
+    return { multasAcumuladas: 0 };
+  }
 
-  let penalties = 0;
-  if (P < N) {
-    const oldestDueDateStr = dueDates[P];
-    const daysLate = getDaysDiffInTimezone(oldestDueDateStr, todayStr, timezone);
+  // Group payments chronologically by local date (YYYY-MM-DD)
+  const principalByDate = new Map<string, number>();
+  const moraPaidByDate = new Map<string, number>();
+  const condonacionByDate = new Map<string, number>();
+  let totalCondonacionPayments = 0;
 
-    if (daysLate > loan.graceDays) {
-      const fine = Number(loan.fineAmount);
-      if (loan.fineFrequency === FineFrequency.DAILY) {
-        penalties = (daysLate - loan.graceDays) * fine;
-      } else if (loan.fineFrequency === FineFrequency.WEEKLY) {
-        const weeksLate = Math.floor((daysLate - loan.graceDays) / 7);
-        penalties = weeksLate * fine;
-      } else if (loan.fineFrequency === FineFrequency.MONTHLY) {
-        const monthsLate = Math.floor((daysLate - loan.graceDays) / 30);
-        penalties = monthsLate * fine;
-      }
+  for (const p of payments) {
+    const amt = Number(p.montoAbonado || 0);
+    if (amt <= 0) continue;
+    const pDate = p.fechaPago ? getDateStringInTimezone(p.fechaPago, timezone) : todayStr;
+    if (pDate > todayStr) continue;
+
+    if (p.tipoPago === 'PAGO_MORA') {
+      moraPaidByDate.set(pDate, (moraPaidByDate.get(pDate) || 0) + amt);
+    } else if (p.tipoPago === 'CONDONACION_MORA') {
+      condonacionByDate.set(pDate, (condonacionByDate.get(pDate) || 0) + amt);
+      totalCondonacionPayments += amt;
+    } else if (!isAlquiler || p.tipoPago === 'CUOTA_RENTA') {
+      principalByDate.set(pDate, (principalByDate.get(pDate) || 0) + amt);
     }
   }
 
-  const totalMoraPagada = payments
-    .filter((p: any) => p.tipoPago === 'PAGO_MORA')
-    .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
-  const condonado = Number(loan.montoCondonado || 0);
-  const finalPenalties = Math.max(0, penalties - condonado - totalMoraPagada);
+  const firstDueStr = dueDates[0];
+  let runningPrincipalPaid = 0;
+  for (const [pDate, amt] of principalByDate.entries()) {
+    if (pDate < firstDueStr) {
+      runningPrincipalPaid += amt;
+    }
+  }
+
+  // Chronological day-by-day replay from firstDueStr to todayStr
+  let moraBalance = 0;
+  let dueCount = 0;
+  const cursor = new Date(`${firstDueStr}T12:00:00.000Z`);
+  const endMs = new Date(`${todayStr}T12:00:00.000Z`).getTime();
+
+  while (cursor.getTime() <= endMs) {
+    const dayStr = cursor.toISOString().slice(0, 10);
+
+    while (dueCount < dueDates.length && dueDates[dueCount] <= dayStr) {
+      dueCount++;
+    }
+
+    if (principalByDate.has(dayStr)) {
+      runningPrincipalPaid += principalByDate.get(dayStr)!;
+    }
+
+    const coveredInstallments = cuotaAmount > 0 ? Math.floor(runningPrincipalPaid / cuotaAmount) : 0;
+    if (coveredInstallments < dueCount) {
+      const oldestDueDateStr = dueDates[coveredInstallments];
+      const daysLate = getDaysDiffInTimezone(oldestDueDateStr, dayStr, timezone);
+
+      if (daysLate > graceDays) {
+        if (loan.fineFrequency === FineFrequency.DAILY) {
+          moraBalance += fine;
+        } else if (loan.fineFrequency === FineFrequency.WEEKLY) {
+          if ((daysLate - graceDays) % 7 === 0) {
+            moraBalance += fine;
+          }
+        } else if (loan.fineFrequency === FineFrequency.MONTHLY) {
+          if ((daysLate - graceDays) % 30 === 0) {
+            moraBalance += fine;
+          }
+        }
+      }
+    }
+
+    const paidMora = moraPaidByDate.get(dayStr) || 0;
+    const condoned = condonacionByDate.get(dayStr) || 0;
+    if (paidMora > 0 || condoned > 0) {
+      moraBalance = Math.max(0, moraBalance - paidMora - condoned);
+    }
+
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  // Support legacy/direct montoCondonado not backed by a CONDONACION_MORA payment
+  const extraCondonado = Math.max(0, Number(loan.montoCondonado || 0) - totalCondonacionPayments);
+  const finalPenalties = Math.max(0, moraBalance - extraCondonado);
   loan.multasAcumuladas = finalPenalties;
   return { multasAcumuladas: finalPenalties };
 }

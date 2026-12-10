@@ -45,6 +45,7 @@ export async function getFinancialSummary(req: AuthenticatedRequest, res: Respon
 
     let activeLoansCount = 0;
     let paidLoansCount = 0;
+    let capitalTotalColocado = 0;
     let capitalPendiente = 0;
     let interesPendiente = 0;
     let morasPendientes = 0;
@@ -75,6 +76,7 @@ export async function getFinancialSummary(req: AuthenticatedRequest, res: Respon
       else activeLoansCount++;
 
       const montoOriginal = Number(loan.montoOriginal || 0);
+      capitalTotalColocado += montoOriginal;
       const totalAPagar = Number(loan.totalAPagar || 0);
       const multas = Number(loan.multasAcumuladas || 0);
       const isAlquiler = loan.modalidad === 'ALQUILER';
@@ -142,6 +144,9 @@ export async function getFinancialSummary(req: AuthenticatedRequest, res: Respon
     }
 
     const gananciaTotalCobrada = interesCobrado + morasCobradas;
+    const roiPorcentaje = capitalTotalColocado > 0
+      ? Math.round((gananciaTotalCobrada / capitalTotalColocado) * 1000) / 10
+      : 0;
 
     return res.json({
       timezone,
@@ -149,6 +154,8 @@ export async function getFinancialSummary(req: AuthenticatedRequest, res: Respon
       portfolio: {
         activeLoansCount,
         paidLoansCount,
+        capitalTotalColocado: Math.round(capitalTotalColocado),
+        roiPorcentaje,
         capitalPendiente: Math.round(capitalPendiente),
         interesPendiente: Math.round(interesPendiente),
         morasPendientes: Math.round(morasPendientes),

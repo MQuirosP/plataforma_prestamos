@@ -29,21 +29,21 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
         </section>
 
         <section *ngIf="!loanService.loading() && loanService.currentUser()?.rol !== Role.COBRADOR" class="grid grid-cols-3 gap-3 mb-6">
-          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+          <div (click)="openKpiModal('cartera')" title="Ver desglose de cartera activa y riesgo"
                class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">En la Calle</span>
             <span class="text-sm font-black text-white mt-1">
               {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ capitalEnCalle() | number:'1.0-0' }}
             </span>
           </div>
-          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+          <div (click)="openKpiModal('flujo')" title="Ver flujo de caja y recaudación"
                class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Esta Semana</span>
             <span class="text-sm font-black text-caterpillar mt-1">
               {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ porCobrarEstaSemana() | number:'1.0-0' }}
             </span>
           </div>
-          <div (click)="openFinancialSummaryModal()" title="Ver resumen financiero y caja del día"
+          <div (click)="openKpiModal('rendimiento')" title="Ver rentabilidad y ganancias"
                class="bg-industrial-dark border border-industrial-border p-3 rounded-xl flex flex-col justify-between hover:border-caterpillar transition duration-150 group cursor-pointer">
             <span class="text-[10px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Rendimiento</span>
             <span class="text-sm font-black text-semantic-emerald mt-1">
@@ -837,81 +837,169 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
         </div>
       </div>
 
-      <!-- MODAL 6: Resumen Financiero y Caja del Día (PRESTAMISTA) -->
-      <div *ngIf="showFinancialModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <!-- MODAL 6A: Cartera y Riesgo (EN LA CALLE) -->
+      <div *ngIf="activeKpiModal() === 'cartera'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
           <div class="flex justify-between items-center mb-4 mt-1">
             <div>
-              <h2 class="text-lg font-black text-white uppercase tracking-tight">Resumen Financiero</h2>
-              <p class="text-[10px] text-caterpillar font-mono uppercase">CARTERA REAL Y CAJA POR PERÍODO</p>
+              <h2 class="text-lg font-black text-white uppercase tracking-tight">Cartera en la Calle</h2>
+              <p class="text-[10px] text-caterpillar font-mono uppercase">BALANCE DE ACTIVO Y NIVEL DE RIESGO</p>
             </div>
-            <button (click)="showFinancialModal.set(false)" class="text-industrial-muted hover:text-caterpillar">
+            <button (click)="activeKpiModal.set(null)" class="text-industrial-muted hover:text-caterpillar">
               <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
 
-          <!-- Selector de período -->
-          <div class="flex gap-2 mb-4">
-            <button (click)="loadFinancialSummary('today')" [class]="financialRange() === 'today' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Hoy</button>
-            <button (click)="loadFinancialSummary('week')" [class]="financialRange() === 'week' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">7 Días</button>
-            <button (click)="loadFinancialSummary('month')" [class]="financialRange() === 'month' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Este Mes</button>
-          </div>
-
-          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Calculando resumen financiero...</div>
+          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Analizando cartera...</div>
 
           <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
-            <!-- Recaudación del período -->
-            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] text-industrial-muted uppercase font-mono">Recaudado ({{ financialSummary().collections.count }} pagos)</span>
-                <span class="text-lg font-black text-emerald-400 font-mono">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.total | number:'1.0-0' }}</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
-                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
-                  <span class="text-industrial-muted text-[9px] block">Efectivo</span>
-                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.EFECTIVO | number:'1.0-0' }}</span>
-                </div>
-                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
-                  <span class="text-industrial-muted text-[9px] block">SINPE</span>
-                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.SINPE | number:'1.0-0' }}</span>
-                </div>
-                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
-                  <span class="text-industrial-muted text-[9px] block">Transfer.</span>
-                  <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.TRANSFERENCIA | number:'1.0-0' }}</span>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono pt-1 border-t border-industrial-border/50">
-                <div><span class="text-industrial-muted">Cuotas/Cap:</span> <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.ABONO_CAPITAL | number:'1.0-0' }}</span></div>
-                <div><span class="text-industrial-muted">Rentas:</span> <span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.CUOTA_RENTA | number:'1.0-0' }}</span></div>
-                <div><span class="text-industrial-muted">Moras:</span> <span class="text-rose-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.PAGO_MORA | number:'1.0-0' }}</span></div>
-              </div>
-            </div>
-
-            <!-- Cartera real -->
             <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
-              <p class="text-[10px] text-caterpillar uppercase font-bold mb-1">Desglose de Cartera Activa ({{ financialSummary().portfolio.activeLoansCount }} activos · {{ financialSummary().portfolio.paidLoansCount }} cancelados)</p>
+              <p class="text-[10px] text-caterpillar uppercase font-bold mb-1">Composición del Saldo ({{ financialSummary().portfolio.activeLoansCount }} activos · {{ financialSummary().portfolio.paidLoansCount }} cancelados)</p>
               <div class="flex justify-between gap-2"><span class="text-industrial-muted">Capital Prestado Pendiente:</span><span class="text-white font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.capitalPendiente | number:'1.0-0' }}</span></div>
               <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia por Cobrar:</span><span class="text-caterpillar font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesPendiente | number:'1.0-0' }}</span></div>
               <div class="flex justify-between gap-2"><span class="text-industrial-muted">Moras Pendientes:</span><span class="text-semantic-red font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.morasPendientes | number:'1.0-0' }}</span></div>
               <div class="flex justify-between gap-2 border-t border-industrial-border/60 pt-2"><span class="text-white font-bold">Total en la Calle:</span><span class="text-white font-black whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.carteraTotalPendiente | number:'1.0-0' }}</span></div>
             </div>
 
-            <!-- Rendimiento histórico -->
-            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
-              <p class="text-[10px] text-emerald-400 uppercase font-bold mb-1">Rendimiento Histórico</p>
-              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia / Rentas Cobradas:</span><span class="text-emerald-400 font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesCobrado | number:'1.0-0' }}</span></div>
-              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Moras Cobradas:</span><span class="text-rose-400 font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.morasCobradas | number:'1.0-0' }}</span></div>
-              <div class="flex justify-between gap-2 border-t border-industrial-border pt-2"><span class="text-emerald-400 font-bold">Ganancia Total Cobrada:</span><span class="text-emerald-400 font-black whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.gananciaTotalCobrada | number:'1.0-0' }}</span></div>
-              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia Pactada (sin moras):</span><span class="text-white font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesProyectado | number:'1.0-0' }}</span></div>
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5 text-xs font-mono">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-industrial-muted uppercase font-bold">Salud de Cartera</span>
+                <span class="text-[11px] font-black" [class.text-semantic-red]="carteraSalud().riesgoPorcentaje > 20" [class.text-emerald-400]="carteraSalud().riesgoPorcentaje <= 20">
+                  {{ carteraSalud().riesgoPorcentaje }}% en mora
+                </span>
+              </div>
+              <div class="w-full h-2.5 bg-industrial-dark rounded-full overflow-hidden flex border border-industrial-border/60">
+                <div class="bg-emerald-500 h-full transition-all" [style.width.%]="100 - carteraSalud().riesgoPorcentaje"></div>
+                <div class="bg-semantic-red h-full transition-all" [style.width.%]="carteraSalud().riesgoPorcentaje"></div>
+              </div>
+              <div class="flex justify-between gap-2"><span class="text-emerald-400">Al Día / Vence Hoy ({{ hoyCount() + alDiaCount() }}):</span><span class="text-white font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ carteraSalud().alDiaBalance | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-semantic-red">Atrasada en Riesgo ({{ atrasadosCount() }}):</span><span class="text-semantic-red font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ carteraSalud().atrasadoBalance | number:'1.0-0' }}</span></div>
             </div>
           </div>
 
-          <div class="flex gap-3 mt-5">
-            <button (click)="exportPortfolioCsv()" class="flex-1 bg-industrial-surface border border-caterpillar/40 text-caterpillar hover:bg-caterpillar hover:text-industrial-black text-xs font-black py-3 rounded-lg transition uppercase tracking-wider">
-              Exportar Cartera CSV
+          <div class="flex flex-wrap gap-2.5 mt-5">
+            <button *ngIf="atrasadosCount() > 0" (click)="activeTab.set('atrasados'); activeKpiModal.set(null)"
+                    class="flex-1 bg-semantic-red/15 border border-semantic-red/40 text-semantic-red hover:bg-semantic-red hover:text-white text-xs font-black py-3 px-3 rounded-lg transition uppercase tracking-wider">
+              Ver Atrasados ({{ atrasadosCount() }})
             </button>
-            <button (click)="showFinancialModal.set(false)" class="flex-1 bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase tracking-wider">
+            <button (click)="exportPortfolioCsv()" class="flex-1 bg-industrial-surface border border-caterpillar/40 text-caterpillar hover:bg-caterpillar hover:text-industrial-black text-xs font-black py-3 px-3 rounded-lg transition uppercase tracking-wider">
+              Exportar CSV
+            </button>
+            <button (click)="activeKpiModal.set(null)" class="flex-1 bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 px-3 rounded-lg transition uppercase tracking-wider">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 6B: Flujo de Caja y Recaudación (ESTA SEMANA) -->
+      <div *ngIf="activeKpiModal() === 'flujo'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div class="h-1.5 bg-caterpillar -mx-6 -mt-6 mb-4"></div>
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="text-lg font-black text-white uppercase tracking-tight">Flujo de Caja y Cobranza</h2>
+              <p class="text-[10px] text-caterpillar font-mono uppercase">META SEMANAL VS RECAUDACIÓN REAL</p>
+            </div>
+            <button (click)="activeKpiModal.set(null)" class="text-industrial-muted hover:text-caterpillar">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <div class="flex gap-2 mb-4">
+            <button (click)="loadFinancialSummary('today')" [class]="financialRange() === 'today' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Hoy</button>
+            <button (click)="loadFinancialSummary('week')" [class]="financialRange() === 'week' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">7 Días</button>
+            <button (click)="loadFinancialSummary('month')" [class]="financialRange() === 'month' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Este Mes</button>
+          </div>
+
+          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Cargando flujo de caja...</div>
+
+          <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5 text-xs font-mono">
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Meta Cobro Semanal Estimada:</span><span class="text-caterpillar font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ porCobrarEstaSemana() | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Recaudado ({{ financialSummary().collections.count }} pagos):</span><span class="text-emerald-400 font-black text-sm whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.total | number:'1.0-0' }}</span></div>
+              <div *ngIf="financialRange() === 'week' && porCobrarEstaSemana() > 0" class="space-y-1 pt-1">
+                <div class="flex justify-between text-[10px] text-industrial-muted">
+                  <span>Cumplimiento de Meta (7 Días)</span>
+                  <span class="text-caterpillar font-bold">{{ getWeeklyCollectionPct() }}%</span>
+                </div>
+                <div class="w-full h-2 bg-industrial-dark rounded-full overflow-hidden border border-industrial-border/60">
+                  <div class="bg-caterpillar h-full transition-all" [style.width.%]="getWeeklyCollectionPct()"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-3">
+              <p class="text-[10px] text-caterpillar uppercase font-mono font-bold">Desglose por Método y Concepto</p>
+              <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">Efectivo</span>
+                  <span class="text-white font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.EFECTIVO | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">SINPE</span>
+                  <span class="text-white font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.SINPE | number:'1.0-0' }}</span>
+                </div>
+                <div class="bg-industrial-dark p-2 rounded-lg border border-industrial-border/60">
+                  <span class="text-industrial-muted text-[9px] block">Transfer.</span>
+                  <span class="text-white font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().collections.byMethod.TRANSFERENCIA | number:'1.0-0' }}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono pt-1 border-t border-industrial-border/50">
+                <div><span class="text-industrial-muted">Cuotas/Cap:</span> <span class="text-white font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.ABONO_CAPITAL | number:'1.0-0' }}</span></div>
+                <div><span class="text-industrial-muted">Rentas:</span> <span class="text-white font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.CUOTA_RENTA | number:'1.0-0' }}</span></div>
+                <div><span class="text-industrial-muted">Moras:</span> <span class="text-rose-400 font-bold whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ financialSummary().collections.byType.PAGO_MORA | number:'1.0-0' }}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5 mt-5">
+            <button (click)="activeKpiModal.set(null); openTeamManagement.emit()" class="flex-1 bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600 hover:text-white text-xs font-black py-3 rounded-lg transition uppercase tracking-wider">
+              Liquidaciones
+            </button>
+            <button (click)="activeKpiModal.set(null)" class="flex-1 bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase tracking-wider">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 6C: Rentabilidad y Ganancias (RENDIMIENTO) -->
+      <div *ngIf="activeKpiModal() === 'rendimiento'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div class="h-1.5 bg-emerald-500 -mx-6 -mt-6 mb-4"></div>
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h2 class="text-lg font-black text-white uppercase tracking-tight">Rentabilidad del Negocio</h2>
+              <p class="text-[10px] text-emerald-400 font-mono uppercase">GANANCIAS REALIZADAS, MORAS Y RETORNO (ROI)</p>
+            </div>
+            <button (click)="activeKpiModal.set(null)" class="text-industrial-muted hover:text-caterpillar">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Calculando rentabilidad...</div>
+
+          <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
+              <p class="text-[10px] text-emerald-400 uppercase font-bold mb-1">Ganancias Realizadas (En Caja)</p>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia / Rentas Cobradas:</span><span class="text-emerald-400 font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesCobrado | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Moras Cobradas:</span><span class="text-rose-400 font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.morasCobradas | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2 border-t border-industrial-border pt-2"><span class="text-emerald-400 font-bold">Ganancia Total Cobrada:</span><span class="text-emerald-400 font-black text-sm whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.gananciaTotalCobrada | number:'1.0-0' }}</span></div>
+            </div>
+
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
+              <p class="text-[10px] text-caterpillar uppercase font-bold mb-1">Proyección y Retorno sobre Capital</p>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Capital Total Colocado:</span><span class="text-white font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.capitalTotalColocado | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia Pactada (sin moras):</span><span class="text-white font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesProyectado | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-industrial-muted">Ganancia por Cobrar (Activos):</span><span class="text-caterpillar font-bold whitespace-nowrap shrink-0">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ financialSummary().portfolio.interesPendiente | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between gap-2 border-t border-industrial-border/60 pt-2"><span class="text-white font-bold">ROI Realizado sobre Capital:</span><span class="text-emerald-400 font-black whitespace-nowrap shrink-0">{{ financialSummary().portfolio.roiPorcentaje }}%</span></div>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <button (click)="activeKpiModal.set(null)" class="w-full bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase tracking-wider">
               Cerrar
             </button>
           </div>
@@ -1003,7 +1091,12 @@ export class DashboardComponent implements OnInit {
   showStatementModal = signal<boolean>(false);
   showCobradoresModal = signal<boolean>(false);
   showCondonarModal = signal<boolean>(false);
-  showFinancialModal = signal<boolean>(false);
+  activeKpiModal = signal<'cartera' | 'flujo' | 'rendimiento' | null>(null);
+  carteraSalud = signal<{ alDiaBalance: number; atrasadoBalance: number; riesgoPorcentaje: number }>({
+    alDiaBalance: 0,
+    atrasadoBalance: 0,
+    riesgoPorcentaje: 0
+  });
   loadingFinancial = signal<boolean>(false);
   financialRange = signal<'today' | 'week' | 'month'>('today');
   financialSummary = signal<any | null>(null);
@@ -1147,6 +1240,8 @@ export class DashboardComponent implements OnInit {
     let hoy = 0;
     let aldia = 0;
     let pagados = 0;
+    let alDiaBalance = 0;
+    let atrasadoBalance = 0;
 
     list.forEach(l => {
       if (l.estado === LoanStatus.PAID) {
@@ -1154,20 +1249,28 @@ export class DashboardComponent implements OnInit {
         return;
       }
 
+      const bal = Number(l.balancePendiente || 0);
       const status = getLoanPortfolioStatus(l, tz, diasMinimos);
       if (status === 'ATRASADO') {
         atrasados++;
+        atrasadoBalance += bal;
       } else if (status === 'HOY') {
         hoy++;
+        alDiaBalance += bal;
       } else {
         aldia++;
+        alDiaBalance += bal;
       }
     });
+
+    const totalActivoBal = alDiaBalance + atrasadoBalance;
+    const riesgoPorcentaje = totalActivoBal > 0 ? Math.round((atrasadoBalance / totalActivoBal) * 100) : 0;
 
     this.atrasadosCount.set(atrasados);
     this.hoyCount.set(hoy);
     this.alDiaCount.set(aldia);
     this.pagadosCount.set(pagados);
+    this.carteraSalud.set({ alDiaBalance, atrasadoBalance, riesgoPorcentaje });
 
     if (this.loanService.currentUser()?.rol === Role.COBRADOR) {
       void this.loadMiCaja();
@@ -1197,9 +1300,17 @@ export class DashboardComponent implements OnInit {
     } catch (_) {}
   }
 
-  async openFinancialSummaryModal() {
-    this.showFinancialModal.set(true);
-    await this.loadFinancialSummary(this.financialRange());
+  async openKpiModal(modal: 'cartera' | 'flujo' | 'rendimiento') {
+    this.activeKpiModal.set(modal);
+    const defaultRange = modal === 'flujo' ? 'week' : this.financialRange();
+    await this.loadFinancialSummary(defaultRange);
+  }
+
+  getWeeklyCollectionPct(): number {
+    const meta = this.porCobrarEstaSemana();
+    const rec = Number(this.financialSummary()?.collections?.total || 0);
+    if (meta <= 0) return 0;
+    return Math.min(100, Math.round((rec / meta) * 100));
   }
 
   async loadFinancialSummary(range: 'today' | 'week' | 'month') {
