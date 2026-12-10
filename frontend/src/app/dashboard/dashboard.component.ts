@@ -1102,12 +1102,38 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
               <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoTransferencia | number:'1.0-0' }}</span></div>
               <div class="flex justify-between border-t border-industrial-border pt-2 text-sm"><span class="text-emerald-400 font-bold">TOTAL EN CAJA:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaTotal() | number:'1.0-0' }}</span></div>
             </div>
-            <p class="text-[10px] text-industrial-muted uppercase font-mono mb-2">Últimas Liquidaciones</p>
-            <div class="space-y-2 max-h-48 overflow-y-auto mb-4">
+            <p class="text-[10px] text-industrial-muted uppercase font-mono mb-2">Últimas Liquidaciones <span class="text-industrial-muted/70">(toca para ver detalle)</span></p>
+            <div class="space-y-2 max-h-60 overflow-y-auto mb-4">
               <div *ngIf="misLiquidaciones().length === 0" class="text-center py-4 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">Sin liquidaciones previas.</div>
-              <div *ngFor="let liq of misLiquidaciones()" class="bg-industrial-surface border border-industrial-border p-2.5 rounded-lg text-[11px] font-mono flex justify-between items-center">
-                <span class="text-industrial-muted">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
-                <span class="text-emerald-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTotal | number:'1.0-0' }}</span>
+              <div *ngFor="let liq of misLiquidaciones()"
+                   (click)="toggleLiquidacionDetail(liq.id)"
+                   class="bg-industrial-surface border border-industrial-border hover:border-emerald-500/40 p-3 rounded-lg text-[11px] font-mono cursor-pointer transition space-y-2">
+                <div class="flex justify-between items-center gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-3.5 h-3.5 text-industrial-muted transition-transform shrink-0"
+                         [class.rotate-90]="expandedLiquidacionId() === liq.id"
+                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                    <span class="text-industrial-muted truncate">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                  <span class="text-emerald-400 font-bold whitespace-nowrap shrink-0">
+                    {{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTotal | number:'1.0-0' }}
+                  </span>
+                </div>
+                <div *ngIf="expandedLiquidacionId() === liq.id"
+                     class="border-t border-industrial-border/70 pt-2 space-y-1 text-[10px]">
+                  <div class="flex justify-between"><span class="text-industrial-muted">Efectivo:</span><span class="text-white whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoEfectivo | number:'1.0-0' }}</span></div>
+                  <div class="flex justify-between"><span class="text-industrial-muted">SINPE Móvil:</span><span class="text-white whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoSinpe | number:'1.0-0' }}</span></div>
+                  <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white whitespace-nowrap">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTransferencia | number:'1.0-0' }}</span></div>
+                  <div class="flex justify-between pt-1">
+                    <span class="text-industrial-muted">Estado:</span>
+                    <span class="text-emerald-400 font-bold uppercase">{{ liq.estado === 'LIQUIDATED' ? 'Liquidada' : liq.estado }}</span>
+                  </div>
+                  <p *ngIf="liq.notas" class="text-industrial-muted italic pt-1 border-t border-industrial-border/40">
+                    "{{ liq.notas }}"
+                  </p>
+                </div>
               </div>
             </div>
           </ng-container>
@@ -1183,6 +1209,7 @@ export class DashboardComponent implements OnInit {
   miCajaTotal = signal<number>(0);
   miCajaDetalle = signal<{ saldoEfectivo: number; saldoSinpe: number; saldoTransferencia: number }>({ saldoEfectivo: 0, saldoSinpe: 0, saldoTransferencia: 0 });
   misLiquidaciones = signal<any[]>([]);
+  expandedLiquidacionId = signal<string | null>(null);
   selectedLoanForCondonar: Loan | null = null;
   condonarMonto: number | null = null;
   condonarMotivo: string = '';
@@ -1370,7 +1397,12 @@ export class DashboardComponent implements OnInit {
     } catch (_) {}
   }
 
+  toggleLiquidacionDetail(id: string) {
+    this.expandedLiquidacionId.set(this.expandedLiquidacionId() === id ? null : id);
+  }
+
   async openMiCajaModal() {
+    this.expandedLiquidacionId.set(null);
     this.showMiCajaModal.set(true);
     this.loadingMiCaja.set(true);
     try {
