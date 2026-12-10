@@ -63,5 +63,5 @@ export const condonarMoraSchema = z.object({
 });
 
 export const reversarCondonacionSchema = z.object({
-  paymentId: z.string().trim().min(1, 'El ID de la condonación es obligatorio'),
+  paymentId: z.string().trim().min(1, 'El ID de la condonación es obligatorio').nullish().or(z.literal('')),
 });

@@ -4,6 +4,13 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  a,
+  button {
+    text-decoration: none;
+  }
+}
+
 html,
 body {
   min-height: 100%;

@@ -424,7 +424,7 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                       <img [src]="abonoComprobanteUrl" alt="Comprobante" class="w-10 h-10 object-cover rounded border border-industrial-border shrink-0">
                       <span class="text-[11px] text-emerald-400 font-bold truncate">Comprobante adjunto</span>
                     </div>
-                    <button type="button" (click)="abonoComprobanteUrl = ''" class="text-[10px] text-semantic-red hover:underline font-bold shrink-0 px-1.5">Quitar</button>
+                    <button type="button" (click)="abonoComprobanteUrl = ''" class="text-[10px] text-semantic-red bg-semantic-red/10 border border-semantic-red/30 hover:bg-semantic-red/20 rounded-md font-bold shrink-0 px-2 py-0.5 transition">Quitar</button>
                   </div>
                 </div>
               </div>
@@ -499,10 +499,13 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                   <span class="text-industrial-muted">Referencia:</span>
                   <span class="text-caterpillar font-mono font-bold">{{ lastPayment()?.referenciaPago }}</span>
                 </div>
-                <div *ngIf="lastPayment()?.comprobanteUrl" class="flex justify-between">
+                <div *ngIf="lastPayment()?.comprobanteUrl" class="flex justify-between items-center">
                   <span class="text-industrial-muted">Comprobante:</span>
                   <button type="button" (click)="previewComprobanteUrl.set(lastPayment()!.comprobanteUrl!)"
-                          class="text-emerald-400 hover:underline font-bold text-xs">📎 Ver foto</button>
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-400/60 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Ver foto
+                  </button>
                 </div>
                 <div *ngIf="lastPayment()?.notas" class="flex justify-between">
                   <span class="text-industrial-muted">Notas:</span>
@@ -641,25 +644,30 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                     No se han registrado abonos aún
                   </div>
                   <div *ngFor="let pay of loan.payments" 
-                       [class]="'text-xs flex justify-between p-2 border rounded-lg ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'bg-amber-950/30 border-amber-500/30' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'bg-rose-950/30 border-rose-500/30' : 'bg-industrial-dark border-industrial-border')">
-                    <div>
-                      <span class="text-[9px] text-industrial-muted font-mono block">{{ pay.numeroRecibo }}</span>
+                       [class]="'text-xs flex justify-between gap-2 p-2 border rounded-lg ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'bg-amber-950/30 border-amber-500/30' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'bg-rose-950/30 border-rose-500/30' : 'bg-industrial-dark border-industrial-border')">
+                    <div class="min-w-0 flex-1">
+                      <span class="text-[9px] text-industrial-muted font-mono block whitespace-nowrap">{{ pay.numeroRecibo }}</span>
                       <span class="text-[9px] text-white block">{{ pay.fechaPago | date:'dd/MM HH:mm' }}</span>
-                      <span *ngIf="pay.tipoPago === PaymentTipo.CONDONACION_MORA" 
-                            class="text-[8px] font-bold uppercase rounded px-1 mt-0.5 inline-block bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        🎁 Condonación de Mora
-                      </span>
-                      <span *ngIf="pay.metodoPago && pay.tipoPago !== PaymentTipo.CONDONACION_MORA" 
-                            [class]="'text-[8px] font-bold uppercase rounded px-1 mt-0.5 inline-block ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
-                        {{ pay.metodoPago }}
-                      </span>
-                      <span *ngIf="pay.referenciaPago" class="text-[9px] text-caterpillar font-mono ml-1">Ref: {{ pay.referenciaPago }}</span>
-                      <button *ngIf="pay.comprobanteUrl" type="button" (click)="previewComprobanteUrl.set(pay.comprobanteUrl)"
-                              class="text-[9px] text-emerald-400 hover:underline font-bold ml-1.5">📎 Ver comprobante</button>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <span *ngIf="pay.tipoPago === PaymentTipo.CONDONACION_MORA" 
+                              class="text-[8px] font-bold uppercase rounded px-1 inline-block bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          🎁 Condonación de Mora
+                        </span>
+                        <span *ngIf="pay.metodoPago && pay.tipoPago !== PaymentTipo.CONDONACION_MORA" 
+                              [class]="'text-[8px] font-bold uppercase rounded px-1 inline-block ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
+                          {{ pay.metodoPago }}
+                        </span>
+                        <span *ngIf="pay.referenciaPago" class="text-[9px] text-caterpillar font-mono whitespace-nowrap">Ref: {{ pay.referenciaPago }}</span>
+                        <button *ngIf="pay.comprobanteUrl" type="button" (click)="previewComprobanteUrl.set(pay.comprobanteUrl)"
+                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-400/60 text-[9px] font-bold uppercase tracking-wide whitespace-nowrap transition">
+                          <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                          Comprobante
+                        </button>
+                      </div>
                     </div>
-                    <div class="flex flex-col items-end justify-between">
+                    <div class="flex flex-col items-end justify-between shrink-0">
                       <div class="flex items-center gap-1.5">
-                        <span [class]="pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'text-amber-400 font-black' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'text-rose-400 font-black' : 'text-white font-black'">
+                        <span [class]="'whitespace-nowrap shrink-0 ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'text-amber-400 font-black' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'text-rose-400 font-black' : 'text-white font-black')">
                           {{ pay.tipoPago === PaymentTipo.CONDONACION_MORA || pay.tipoPago === PaymentTipo.PAGO_MORA ? '' : '' }}{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ pay.montoAbonado | number:'1.0-0' }}
                         </span>
                         <!-- Trash / Revert Icon (Visible only if current user is not COBRADOR) -->
@@ -791,7 +799,7 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
             <div>
               <div class="flex justify-between items-center mb-1">
                 <label class="block text-xs text-industrial-muted uppercase font-mono">Monto a Condonar</label>
-                <button type="button" (click)="condonarTodo()" class="text-[10px] text-caterpillar hover:underline font-bold">
+                <button type="button" (click)="condonarTodo()" class="text-[10px] text-caterpillar bg-caterpillar/10 border border-caterpillar/30 hover:bg-caterpillar/20 rounded-md px-2 py-0.5 font-bold transition">
                   Condonar Todo (₡{{ (selectedLoanForCondonar?.multasAcumuladas || 0) | number:'1.0-0' }})
                 </button>
               </div>

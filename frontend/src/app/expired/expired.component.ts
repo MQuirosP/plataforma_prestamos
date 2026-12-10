@@ -39,7 +39,7 @@ import { environment } from '../../environments/environment';
         <!-- Actions -->
         <div class="mt-8 flex flex-col gap-2">
           <!-- Dev Bypass Tool -->
-          <button (click)="bypass()" class="text-xs text-industrial-muted hover:text-caterpillar underline font-mono">
+          <button (click)="bypass()" class="text-xs text-industrial-muted hover:text-caterpillar bg-industrial-surface/60 border border-industrial-border hover:border-caterpillar/40 rounded-lg py-2 px-3 font-mono transition">
             [Simular Reactivación de Cuenta (Dev)]
           </button>
           

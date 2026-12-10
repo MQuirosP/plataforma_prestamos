@@ -79,7 +79,10 @@ import { ShareService } from '../services/share.service';
             <div *ngIf="lastPayment.comprobanteUrl" class="flex justify-between items-center text-xs">
               <span class="text-industrial-muted uppercase font-mono">Comprobante:</span>
               <button type="button" (click)="previewComprobanteUrl.set(lastPayment.comprobanteUrl)"
-                      class="text-emerald-400 hover:underline text-xs font-bold">📎 Ver foto</button>
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-400/60 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap transition">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Ver foto
+              </button>
             </div>
             <div *ngIf="lastPayment.notas" class="flex justify-between items-center text-xs">
               <span class="text-industrial-muted uppercase font-mono">Notas:</span>
@@ -215,27 +218,30 @@ import { ShareService } from '../services/share.service';
                 <div *ngFor="let pay of loan.payments" 
                      [class]="'p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'bg-amber-950/30' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'bg-rose-950/30' : 'hover:bg-industrial-surface/80')">
                   
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-2">
-                      <span class="font-mono text-industrial-muted text-[10px]">{{ pay.numeroRecibo }}</span>
+                  <div class="space-y-1 min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="font-mono text-industrial-muted text-[10px] whitespace-nowrap">{{ pay.numeroRecibo }}</span>
                       <span *ngIf="pay.tipoPago === PaymentTipo.CONDONACION_MORA" 
-                            class="text-[9px] font-bold uppercase rounded px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            class="text-[9px] font-bold uppercase rounded px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">
                         🎁 Condonación de Mora
                       </span>
                       <span *ngIf="pay.metodoPago && pay.tipoPago !== PaymentTipo.CONDONACION_MORA" 
-                        [class]="'text-[9px] font-bold uppercase rounded px-1.5 py-0.5 mt-0.5 inline-block ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
+                        [class]="'text-[9px] font-bold uppercase rounded px-1.5 py-0.5 inline-block whitespace-nowrap ' + (pay.metodoPago === 'EFECTIVO' ? 'bg-amber-900/50 text-amber-400' : pay.metodoPago === 'SINPE' ? 'bg-blue-900/50 text-blue-400' : 'bg-purple-900/50 text-purple-400')">
                         {{ pay.metodoPago }}
                       </span>
-                      <span *ngIf="pay.referenciaPago" class="text-[10px] text-caterpillar font-mono">Ref: {{ pay.referenciaPago }}</span>
+                      <span *ngIf="pay.referenciaPago" class="text-[10px] text-caterpillar font-mono whitespace-nowrap">Ref: {{ pay.referenciaPago }}</span>
                       <button *ngIf="pay.comprobanteUrl" type="button" (click)="previewComprobanteUrl.set(pay.comprobanteUrl)"
-                              class="text-[10px] text-emerald-400 hover:underline font-bold">📎 Ver comprobante</button>
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-400/60 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap transition">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Comprobante
+                      </button>
                     </div>
                     <span class="text-[11px] text-white font-mono block">{{ pay.fechaPago | date:'dd/MM/yyyy HH:mm' }}</span>
                     <span *ngIf="pay.notas" class="text-[10px] text-industrial-muted block italic">{{ pay.notas }}</span>
                   </div>
 
-                  <div class="flex items-center justify-between w-full md:w-auto gap-4 mt-1 md:mt-0">
-                    <span [class]="pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'text-amber-400 font-black text-sm font-mono' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'text-rose-400 font-black text-sm font-mono' : 'text-semantic-emerald font-black text-sm font-mono'">
+                  <div class="flex items-center justify-between w-full md:w-auto gap-3 mt-1 md:mt-0 shrink-0">
+                    <span [class]="'whitespace-nowrap shrink-0 ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'text-amber-400 font-black text-sm font-mono' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'text-rose-400 font-black text-sm font-mono' : 'text-semantic-emerald font-black text-sm font-mono')">
                       {{ pay.tipoPago === PaymentTipo.CONDONACION_MORA ? '-' : pay.tipoPago === PaymentTipo.PAGO_MORA ? '' : '+' }}{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ pay.montoAbonado | number:'1.0-0' }}
                     </span>
 
@@ -432,10 +438,13 @@ import { ShareService } from '../services/share.service';
               <span class="text-industrial-muted text-xs">Referencia:</span>
               <span class="text-caterpillar font-mono text-xs font-bold">{{ viewingReceipt.referenciaPago }}</span>
             </div>
-            <div *ngIf="viewingReceipt.comprobanteUrl" class="flex justify-between border-b border-industrial-border/30 pb-2">
+            <div *ngIf="viewingReceipt.comprobanteUrl" class="flex justify-between items-center border-b border-industrial-border/30 pb-2">
               <span class="text-industrial-muted text-xs">Comprobante:</span>
               <button type="button" (click)="previewComprobanteUrl.set(viewingReceipt.comprobanteUrl)"
-                      class="text-emerald-400 hover:underline text-xs font-bold">📎 Ver foto</button>
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-400/60 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap transition">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Ver foto
+              </button>
             </div>
             <div class="flex justify-between pt-2">
               <span class="text-industrial-muted font-bold text-xs uppercase">Monto Recibido:</span>

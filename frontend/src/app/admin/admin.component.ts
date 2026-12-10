@@ -82,15 +82,15 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
             </div>
             <div class="flex items-baseline justify-between mt-1">
               <span class="text-xl font-black text-white">{{ stats()?.totalPrestamistas }}</span>
-              <div class="flex flex-col items-end text-[10px] font-mono font-bold leading-tight">
-                <span (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('ACTIVO')" class="text-semantic-emerald hover:underline cursor-pointer">● {{ getTenantCount('ACTIVO') }} Activos</span>
-                <span *ngIf="getTenantCount('TRIAL') > 0" (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('TRIAL')" class="text-caterpillar hover:underline cursor-pointer">⚡ {{ getTenantCount('TRIAL') }} Demos</span>
-                <span *ngIf="getTenantCount('SUSPENDIDO') > 0" (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('SUSPENDIDO')" class="text-semantic-red hover:underline cursor-pointer">● {{ getTenantCount('SUSPENDIDO') }} Suspendidos</span>
+              <div class="flex flex-col items-end text-[10px] font-mono font-bold leading-tight gap-0.5">
+                <span (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('ACTIVO')" class="text-semantic-emerald px-1.5 py-0.5 rounded hover:bg-emerald-500/10 cursor-pointer transition">● {{ getTenantCount('ACTIVO') }} Activos</span>
+                <span *ngIf="getTenantCount('TRIAL') > 0" (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('TRIAL')" class="text-caterpillar px-1.5 py-0.5 rounded hover:bg-caterpillar/10 cursor-pointer transition">⚡ {{ getTenantCount('TRIAL') }} Demos</span>
+                <span *ngIf="getTenantCount('SUSPENDIDO') > 0" (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('SUSPENDIDO')" class="text-semantic-red px-1.5 py-0.5 rounded hover:bg-semantic-red/10 cursor-pointer transition">● {{ getTenantCount('SUSPENDIDO') }} Suspendidos</span>
               </div>
             </div>
           </div>
 
-          <!-- Card 2: Alertas de Cobro SaaS (Reemplaza Volumen) -->
+          <!-- Card 2: Alertas de Cobro SaaS -->
           <div (click)="activeTab.set('tenants'); activeSubFilter.set('POR_VENCER')"
                title="Ver clientes por vencer / vencidos"
                class="bg-industrial-dark border border-industrial-border p-3.5 rounded-xl cursor-pointer hover:border-caterpillar transition duration-150 group">
@@ -100,9 +100,11 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
               </svg>
             </div>
-            <div class="flex items-baseline gap-2 mt-1">
-              <span class="text-[11px] font-bold text-caterpillar">⚡ {{ stats()?.alertasCobro?.porVencer || 0 }} por vencer</span>
-              <span class="text-[11px] font-bold text-semantic-red">🚨 {{ stats()?.alertasCobro?.vencidos || 0 }} vencidos</span>
+            <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+              <span (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('POR_VENCER')"
+                    class="text-[11px] font-bold text-caterpillar px-1.5 py-0.5 rounded hover:bg-caterpillar/10 cursor-pointer transition">⚡ {{ stats()?.alertasCobro?.porVencer || 0 }} por vencer</span>
+              <span (click)="$event.stopPropagation(); activeTab.set('tenants'); activeSubFilter.set('VENCIDO')"
+                    class="text-[11px] font-bold text-semantic-red px-1.5 py-0.5 rounded hover:bg-semantic-red/10 cursor-pointer transition">🚨 {{ stats()?.alertasCobro?.vencidos || 0 }} vencidos</span>
             </div>
           </div>
 
@@ -127,17 +129,29 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
           </div>
 
-          <!-- Card 4: Distribución de Planes -->
-          <div (click)="activeTab.set('tenants'); activeSubFilter.set('TODO')"
-               title="Ver prestamistas por plan"
-               class="bg-industrial-dark border border-industrial-border p-3.5 rounded-xl cursor-pointer hover:border-caterpillar transition duration-150 group">
-            <span class="text-[9px] text-industrial-muted uppercase font-mono block mb-1 group-hover:text-caterpillar transition">Planes SaaS</span>
+          <!-- Card 4: Distribución de Planes (Filtro por Plan + Config) -->
+          <div class="bg-industrial-dark border border-industrial-border p-3.5 rounded-xl hover:border-caterpillar/60 transition duration-150 group">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[9px] text-industrial-muted uppercase font-mono group-hover:text-caterpillar transition">Planes SaaS</span>
+              <button type="button" (click)="openPlansConfig($event)" title="Configurar precios y límites de planes"
+                      class="p-0.5 rounded text-industrial-muted hover:text-caterpillar transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
             <div class="flex items-center gap-1 text-[10px] font-mono flex-wrap">
-              <span class="px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-400 border border-amber-500/20">BR:{{ stats()?.planes?.bronce }}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/30">PL:{{ stats()?.planes?.plata }}</span>
-              <span class="px-1.5 py-0.5 rounded bg-yellow-950/40 text-caterpillar border border-caterpillar/30">OR:{{ stats()?.planes?.oro }}</span>
-              <span class="px-1.5 py-0.5 rounded bg-purple-950/40 text-purple-400 border border-purple-500/30">PT:{{ stats()?.planes?.platino }}</span>
-              <span class="px-1.5 py-0.5 rounded bg-cyan-950/40 text-cyan-400 border border-cyan-500/30">DM:{{ stats()?.planes?.diamante }}</span>
+              <button type="button" (click)="togglePlanFilter('BRONCE', $event)" [class.ring-1]="activePlanFilter() === 'BRONCE'" [class.ring-amber-400]="activePlanFilter() === 'BRONCE'"
+                      class="px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-400 border border-amber-500/20 hover:border-amber-400 transition cursor-pointer">BR:{{ stats()?.planes?.bronce }}</button>
+              <button type="button" (click)="togglePlanFilter('PLATA', $event)" [class.ring-1]="activePlanFilter() === 'PLATA'" [class.ring-slate-300]="activePlanFilter() === 'PLATA'"
+                      class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/30 hover:border-slate-300 transition cursor-pointer">PL:{{ stats()?.planes?.plata }}</button>
+              <button type="button" (click)="togglePlanFilter('ORO', $event)" [class.ring-1]="activePlanFilter() === 'ORO'" [class.ring-caterpillar]="activePlanFilter() === 'ORO'"
+                      class="px-1.5 py-0.5 rounded bg-yellow-950/40 text-caterpillar border border-caterpillar/30 hover:border-caterpillar transition cursor-pointer">OR:{{ stats()?.planes?.oro }}</button>
+              <button type="button" (click)="togglePlanFilter('PLATINO', $event)" [class.ring-1]="activePlanFilter() === 'PLATINO'" [class.ring-purple-400]="activePlanFilter() === 'PLATINO'"
+                      class="px-1.5 py-0.5 rounded bg-purple-950/40 text-purple-400 border border-purple-500/30 hover:border-purple-400 transition cursor-pointer">PT:{{ stats()?.planes?.platino }}</button>
+              <button type="button" (click)="togglePlanFilter('DIAMANTE', $event)" [class.ring-1]="activePlanFilter() === 'DIAMANTE'" [class.ring-cyan-400]="activePlanFilter() === 'DIAMANTE'"
+                      class="px-1.5 py-0.5 rounded bg-cyan-950/40 text-cyan-400 border border-cyan-500/30 hover:border-cyan-400 transition cursor-pointer">DM:{{ stats()?.planes?.diamante }}</button>
             </div>
           </div>
 
@@ -207,6 +221,11 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                 (activeSubFilter() === 'TRIAL' ? 'bg-blue-500/10 text-blue-400 border-blue-500/50' : 'bg-industrial-surface/40 text-industrial-muted border-industrial-border/60 hover:text-caterpillar hover:border-caterpillar/30')"
             >
               Demos/Trials <span class="ml-1 px-1.5 py-0.2 rounded-full bg-industrial-dark text-[9px] font-mono">{{ getTenantCount('TRIAL') }}</span>
+            </button>
+            <button *ngIf="activePlanFilter()"
+                    (click)="activePlanFilter.set(null)"
+                    class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition border bg-caterpillar/20 text-caterpillar border-caterpillar/80 hover:bg-caterpillar/30">
+              Plan: {{ activePlanFilter() }} ✕
             </button>
           </div>
 
@@ -906,6 +925,19 @@ export class AdminComponent implements OnInit {
 
   activeTab = signal<'tenants' | 'create' | 'logs'>('tenants');
   activeSubFilter = signal<string>('TODO');
+  activePlanFilter = signal<string | null>(null);
+
+  togglePlanFilter(plan: string, event: Event) {
+    event.stopPropagation();
+    this.activeTab.set('tenants');
+    this.activePlanFilter.set(this.activePlanFilter() === plan ? null : plan);
+  }
+
+  openPlansConfig(event: Event) {
+    event.stopPropagation();
+    this.showSettingsPanel.set(true);
+    this.expandedPlansConfigs.set(true);
+  }
 
   tenants = signal<Tenant[]>([]);
   stats = signal<SaaSStats | null>(null);
@@ -1256,12 +1288,19 @@ export class AdminComponent implements OnInit {
       list = list.filter(t => !t.suspendido && !!t.isTrial && !t.paymentDate);
     }
 
+    const planF = this.activePlanFilter();
+    if (planF) {
+      list = list.filter(t => t.plan === planF);
+    }
+
     if (!term) return list;
     return list.filter(t =>
       t.nombre.toLowerCase().includes(term) ||
       t.username.toLowerCase().includes(term) ||
       (t.email && t.email.toLowerCase().includes(term)) ||
-      t.telefono.includes(term)
+      t.telefono.includes(term) ||
+      (t.observaciones && t.observaciones.toLowerCase().includes(term)) ||
+      t.plan.toLowerCase().includes(term)
     );
   }
 

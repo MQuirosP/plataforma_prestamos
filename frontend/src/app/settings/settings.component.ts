@@ -51,7 +51,7 @@ import { DateFieldComponent } from '../shared/date-field/date-field.component';
           <!-- Simple Close for Cobradores settings view -->
           <div *ngIf="loanService.currentUser()?.rol === Role.COBRADOR" class="flex justify-between items-center pb-4 pt-2">
             <h3 class="text-white font-extrabold text-sm uppercase tracking-tight">Configuración de Cuenta</h3>
-            <button (click)="goBack.emit()" class="text-xs text-caterpillar font-bold hover:underline">Regresar</button>
+            <button (click)="goBack.emit()" class="bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-caterpillar text-xs font-bold py-1.5 px-3 rounded-lg uppercase tracking-wider transition">Regresar</button>
           </div>
 
           <form *ngIf="loanService.currentUser()?.rol === Role.PRESTAMISTA && activeTab() === 'config'" (submit)="saveSettings($event)" class="space-y-4">
