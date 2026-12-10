@@ -192,8 +192,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       </button>
 
       <!-- Modal para ACTIVIDAD DEL COBRADOR -->
-      <div *ngIf="showLogsModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+      <div *ngIf="showLogsModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in overscroll-contain">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl relative">
           
           <div class="h-1 bg-caterpillar"></div>
 
@@ -248,8 +248,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       </div>
 
       <!-- Modal para AGREGAR NUEVO COBRADOR -->
-      <div *ngIf="showAddModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+      <div *ngIf="showAddModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in overscroll-contain">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl relative">
           
           <!-- Top Caterpillar Yellow Accent Bar -->
           <div class="h-1 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar"></div>
@@ -308,8 +308,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       </div>
 
       <!-- Modal para EDITAR COBRADOR -->
-      <div *ngIf="editingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+      <div *ngIf="editingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl relative">
           <div class="h-1 bg-caterpillar"></div>
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">
@@ -353,8 +353,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       </div>
 
       <!-- Modal para LIQUIDAR CAJA -->
-      <div *ngIf="liquidatingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full overflow-hidden shadow-2xl relative">
+      <div *ngIf="liquidatingCobrador()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl relative">
           <div class="h-1 bg-emerald-500"></div>
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">
@@ -392,8 +392,8 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       </div>
 
       <!-- Modal HISTORIAL DE LIQUIDACIONES -->
-      <div *ngIf="showLiquidacionesModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-lg w-full overflow-hidden shadow-2xl relative">
+      <div *ngIf="showLiquidacionesModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark border border-industrial-border rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl relative">
           <div class="h-1 bg-emerald-500"></div>
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-industrial-border/60 pb-3">

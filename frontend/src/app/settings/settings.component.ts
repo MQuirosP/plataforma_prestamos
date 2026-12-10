@@ -172,6 +172,9 @@ import { DateFieldComponent } from '../shared/date-field/date-field.component';
                   <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}cliente{{ '}' }}</span>
                   <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}cuota{{ '}' }}</span>
                   <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}saldo{{ '}' }}</span>
+                  <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}mora{{ '}' }}</span>
+                  <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}saldo_sin_mora{{ '}' }}</span>
+                  <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}cuota_mas_mora{{ '}' }}</span>
                   <span class="bg-industrial-surface border border-industrial-border px-1.5 py-0.5 rounded text-caterpillar text-[9px]">{{ '{' }}moneda{{ '}' }}</span>
                 </div>
               </div>

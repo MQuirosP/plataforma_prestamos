@@ -745,8 +745,8 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
     
   <!-- EDIT PHONE MODAL -->
-  <div *ngIf="showEditPhoneModal()" class="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-sm shadow-2xl relative overflow-hidden">
+  <div *ngIf="showEditPhoneModal()" class="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+    <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-sm shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
       <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
       
       <h3 class="text-white font-black uppercase tracking-tight text-lg mt-2 mb-2">
@@ -780,8 +780,8 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
   </div>
 
   <!-- EDIT TENANT MODAL -->
-  <div *ngIf="editingTenant()" class="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-md shadow-2xl relative overflow-hidden">
+  <div *ngIf="editingTenant()" class="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+    <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-6 w-full max-w-md shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
       <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
 
       <h3 class="text-white font-black uppercase tracking-tight text-lg mt-2 mb-1">
@@ -1447,6 +1447,7 @@ export class AdminComponent implements OnInit {
 
     setTimeout(async () => {
       try {
+        const isOverdue = this.isPaymentOverdue(tenant);
         const isExpiring = this.isExpiringSoon(tenant);
         const expiry = this.getEffectiveExpiryDate(tenant);
         const date = expiry.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
@@ -1458,9 +1459,11 @@ export class AdminComponent implements OnInit {
           title: `Recordatorio a ${tenant.nombre}`,
           backgroundColor: '#121212',
           buildMessage: (imageUrl) =>
-            isExpiring
-              ? `Hola ${tenant.nombre}, te recordamos que tu plan ${tenant.plan} en CAT-LOAN expira el próximo ${date}. Adjuntamos tu recordatorio de renovación: ${imageUrl}`
-              : `Hola ${tenant.nombre}, te saludamos de CAT-LOAN. Adjuntamos tu estado de suscripción: ${imageUrl}`,
+            isOverdue
+              ? `Hola ${tenant.nombre}, tu plan ${tenant.plan} en CAT-LOAN venció el ${date}. Adjuntamos tu recordatorio para reactivación: ${imageUrl}`
+              : isExpiring
+                ? `Hola ${tenant.nombre}, te recordamos que tu plan ${tenant.plan} en CAT-LOAN expira el próximo ${date}. Adjuntamos tu recordatorio de renovación: ${imageUrl}`
+                : `Hola ${tenant.nombre}, te saludamos de CAT-LOAN. Adjuntamos tu estado de suscripción: ${imageUrl}`,
           successToast: 'Recordatorio enviado a WhatsApp'
         });
       } catch {

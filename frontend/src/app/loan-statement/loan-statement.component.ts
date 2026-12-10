@@ -527,10 +527,17 @@ export class LoanStatementComponent {
         fileName: isIndividualReceipt ? `Recibo_${this.loan.clienteNombre}.png` : `EstadoCuenta_${this.loan.clienteNombre}.png`,
         title: isIndividualReceipt ? 'Recibo de Abono Oficial' : 'Estado de Cuenta',
         backgroundColor: '#1E1E1E',
-        buildMessage: (imageUrl) =>
-          isIndividualReceipt
-            ? `*RECIBO DE ABONO OFICIAL*\nCliente: ${this.loan?.clienteNombre}\nMonto: ${this.loanService.settings()?.monedaSimbolo || '₡'} ${this.viewingReceipt.montoAbonado}\nVer recibo aquí: ${imageUrl}`
-            : `Hola ${this.loan.clienteNombre}, adjunto envío tu estado de cuenta actualizado: ${imageUrl}`,
+        buildMessage: (imageUrl) => {
+          const moneda = this.loanService.settings()?.monedaSimbolo || '₡';
+          const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+          const mora = Number(this.loan.multasAcumuladas || 0);
+          const saldo = Number(this.loan.balancePendiente || 0);
+          if (isIndividualReceipt) {
+            return `*RECIBO DE ABONO OFICIAL*\nCliente: ${this.loan?.clienteNombre}\nMonto: ${moneda}${fmt(Number(this.viewingReceipt.montoAbonado || 0))}\nVer recibo aquí: ${imageUrl}`;
+          }
+          const moraNote = mora > 0 ? ` (incluye ${moneda}${fmt(mora)} de mora)` : '';
+          return `Hola ${this.loan.clienteNombre}, adjunto envío tu estado de cuenta actualizado. Saldo pendiente: ${moneda}${fmt(saldo)}${moraNote}: ${imageUrl}`;
+        },
         successToast: isIndividualReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.'
       });
     } catch (error) {

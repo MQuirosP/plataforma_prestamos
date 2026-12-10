@@ -334,8 +334,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </button>
 
       <!-- MODAL 2: Add Payment / Abono -->
-      <div *ngIf="showAbonoModal()" class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center backdrop-blur-sm">
-        <div class="bg-industrial-dark w-full max-w-md rounded-t-2xl sm:rounded-2xl border-t sm:border border-industrial-border p-6 pb-8">
+      <div *ngIf="showAbonoModal()" (click)="showAbonoModal.set(false)" class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm overscroll-contain">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-md rounded-t-2xl sm:rounded-2xl border-t sm:border border-industrial-border p-6 pb-8 max-h-[92vh] overflow-y-auto overscroll-contain">
           <div class="flex justify-between items-center mb-4">
             <h2 class="text-lg font-black text-white uppercase tracking-tight">Registrar Abono</h2>
             <button (click)="showAbonoModal.set(false)" class="text-industrial-muted hover:text-caterpillar">
@@ -455,8 +455,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 3: Account Statement / Receipt Visual Pro -->
-      <div *ngIf="showStatementModal()" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
-        <div class="w-full max-w-sm flex flex-col items-center">
+      <div *ngIf="showStatementModal()" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div class="w-full max-w-sm flex flex-col items-center max-h-[92vh] overflow-y-auto overscroll-contain pr-0.5">
           
           <!-- Toggle Selectors (Outside of the screenshot wrapper to keep it clean) -->
           <div *ngIf="lastPayment()" class="flex bg-industrial-surface p-1 rounded-xl border border-industrial-border mb-4 w-full">
@@ -718,8 +718,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 4: Gestionar Cobradores -->
-      <div *ngIf="showCobradoresModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-industrial-dark w-full max-w-md rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden">
+      <div *ngIf="showCobradoresModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark w-full max-w-md rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
           
           <div class="flex justify-between items-center mb-4 mt-2">
@@ -781,8 +781,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- Condonar Mora Modal -->
-      <div *ngIf="showCondonarModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-industrial-dark w-full max-w-sm rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden">
+      <div *ngIf="showCondonarModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark w-full max-w-sm rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
           
           <div class="flex justify-between items-center mb-4 mt-2">
@@ -857,8 +857,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 6A: Cartera y Riesgo (EN LA CALLE) -->
-      <div *ngIf="activeKpiModal() === 'cartera'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div *ngIf="activeKpiModal() === 'cartera'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_8px]"></div>
           <div class="flex justify-between items-center mb-4 mt-1">
             <div>
@@ -930,8 +930,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 6B: Flujo de Caja y Recaudación (ESTA SEMANA) -->
-      <div *ngIf="activeKpiModal() === 'flujo'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div *ngIf="activeKpiModal() === 'flujo'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="h-1.5 bg-caterpillar -mx-6 -mt-6 mb-4"></div>
           <div class="flex justify-between items-center mb-4">
             <div>
@@ -1017,8 +1017,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 6C: Rentabilidad y Ganancias (RENDIMIENTO) -->
-      <div *ngIf="activeKpiModal() === 'rendimiento'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div *ngIf="activeKpiModal() === 'rendimiento'" (click)="activeKpiModal.set(null)" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div (click)="$event.stopPropagation()" class="bg-industrial-dark w-full max-w-lg rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="h-1.5 bg-emerald-500 -mx-6 -mt-6 mb-4"></div>
           <div class="flex justify-between items-center mb-4">
             <div>
@@ -1071,8 +1071,8 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
       </div>
 
       <!-- MODAL 7: Mi Caja y Liquidaciones (COBRADOR) -->
-      <div *ngIf="showMiCajaModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-industrial-dark w-full max-w-md rounded-2xl border border-industrial-border p-6 shadow-2xl relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div *ngIf="showMiCajaModal()" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm overscroll-contain">
+        <div class="bg-industrial-dark w-full max-w-md rounded-2xl border border-industrial-border p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto overscroll-contain">
           <div class="h-1 bg-emerald-500 -mx-6 -mt-6 mb-4"></div>
           <div class="flex justify-between items-center mb-4">
             <div>
@@ -1554,12 +1554,28 @@ export class DashboardComponent implements OnInit {
 
   sendWhatsappReminder(loan: Loan) {
     const settings = this.loanService.settings();
+    const moneda = settings?.monedaSimbolo || '₡';
     const template = settings?.plantillaWhatsapp || "Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!";
-    const formattedMsg = template
-      .replace('{cliente}', loan.clienteNombre)
-      .replace('{saldo}', String(loan.balancePendiente))
-      .replace('{cuota}', String(loan.cuotaSemanal))
-      .replace(/\{moneda\}/g, settings?.monedaSimbolo || '₡');
+
+    const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+    const saldo = Number(loan.balancePendiente || 0);
+    const cuota = Number(loan.cuotaSemanal || 0);
+    const mora = Number(loan.multasAcumuladas || 0);
+    const saldoSinMora = Math.max(0, saldo - mora);
+    const cuotaMasMora = cuota + mora;
+
+    let formattedMsg = template
+      .replace(/\{cliente\}/g, loan.clienteNombre)
+      .replace(/\{saldo\}/g, fmt(saldo))
+      .replace(/\{cuota\}/g, fmt(cuota))
+      .replace(/\{mora\}/g, fmt(mora))
+      .replace(/\{saldo_sin_mora\}/g, fmt(saldoSinMora))
+      .replace(/\{cuota_mas_mora\}/g, fmt(cuotaMasMora))
+      .replace(/\{moneda\}/g, moneda);
+
+    if (mora > 0 && !template.includes('{mora}')) {
+      formattedMsg += ` (Incluye ${moneda}${fmt(mora)} de mora acumulada; cuota + mora: ${moneda}${fmt(cuotaMasMora)})`;
+    }
 
     this.shareService.openWhatsAppChat(loan.clienteTelefono, formattedMsg);
   }
@@ -1976,10 +1992,18 @@ export class DashboardComponent implements OnInit {
         fileName: `${namePrefix}_${loan.clienteNombre}.png`,
         title: isReceipt ? 'Comprobante de Abono' : 'Estado de Cuenta',
         backgroundColor: '#121212',
-        buildMessage: (imageUrl) =>
-          isReceipt
-            ? `Hola ${loan.clienteNombre}, adjunto envío tu comprobante de abono: ${imageUrl}`
-            : `Hola ${loan.clienteNombre}, adjunto envío tu estado de cuenta digital: ${imageUrl}`,
+        buildMessage: (imageUrl) => {
+          const moneda = this.loanService.settings()?.monedaSimbolo || '₡';
+          const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+          const mora = Number(loan.multasAcumuladas || 0);
+          const saldo = Number(loan.balancePendiente || 0);
+          if (isReceipt) {
+            const totalOperacion = Number(this.lastPayment()?.montoAbonado || 0) + this.lastReceiptMoraAmount();
+            return `Hola ${loan.clienteNombre}, adjunto envío tu comprobante de abono por ${moneda}${fmt(totalOperacion)} (Balance restante: ${moneda}${fmt(saldo)}): ${imageUrl}`;
+          }
+          const moraNote = mora > 0 ? ` (incluye ${moneda}${fmt(mora)} de mora)` : '';
+          return `Hola ${loan.clienteNombre}, adjunto envío tu estado de cuenta digital. Saldo pendiente: ${moneda}${fmt(saldo)}${moraNote}: ${imageUrl}`;
+        },
         successToast: isReceipt ? 'Recibo enviado a WhatsApp.' : 'Estado de cuenta enviado.'
       });
     } catch {
