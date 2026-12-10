@@ -340,13 +340,12 @@ export class CreateLoanComponent implements OnInit {
       frecuenciaPago: 'SEMANAL'
     };
 
-    if (this.clientService.clients().length === 0) {
-      this.clientService.loadClients().then(() => {
-        if (this.clientService.clients().length === 0) {
-          this.clientMode = 'new';
-        }
-      });
-    }
+    const hasCached = this.clientService.clients().length > 0;
+    this.clientService.loadClients(hasCached).then(() => {
+      if (this.clientService.clients().length === 0) {
+        this.clientMode = 'new';
+      }
+    });
   }
 
   getPrefixByCurrency(monedaCodigo: string | undefined): string {
@@ -441,8 +440,22 @@ export class CreateLoanComponent implements OnInit {
       return;
     }
 
+    if (
+      this.newLoanData.modalidad !== 'ALQUILER' &&
+      this.newLoanData.creationMode === 'monto_fijo' &&
+      (!this.newLoanData.totalAPagarDirect || Number(this.newLoanData.totalAPagarDirect) < Number(this.newLoanData.montoOriginal))
+    ) {
+      this.toastService.error('El monto total a pagar no puede ser menor al monto prestado.');
+      return;
+    }
+
+    if (this.newLoanData.hasFine && (!this.newLoanData.fineAmount || Number(this.newLoanData.fineAmount) <= 0 || !this.newLoanData.fineFrequency)) {
+      this.toastService.error('Indique el monto y frecuencia de la multa.');
+      return;
+    }
+
     try {
-      await this.loanService.createLoan({
+      const createdLoan = await this.loanService.createLoan({
         clientId: this.clientMode === 'existing' ? this.newLoanData.clientId : undefined,
         clienteNombre: this.clientMode === 'new' ? this.newLoanData.clienteNombre : undefined,
         clienteTelefono: this.clientMode === 'new' ? this.newLoanData.clienteTelefono : undefined,
@@ -460,13 +473,17 @@ export class CreateLoanComponent implements OnInit {
         frecuenciaPago: this.newLoanData.frecuenciaPago
       });
 
+      if (createdLoan?.client) {
+        this.clientService.upsertClientLocal(createdLoan.client);
+      }
+
       this.toastService.success('Préstamo creado correctamente');
       this.goBack.emit();
     } catch (err: any) {
       if (err.status === 403) {
         this.toastService.error('Suscripción Expirada. Habilite en panel.');
       } else {
-        this.toastService.error('Error al registrar el préstamo');
+        this.toastService.error(err.error?.error || 'Error al registrar el préstamo');
       }
     }
   }

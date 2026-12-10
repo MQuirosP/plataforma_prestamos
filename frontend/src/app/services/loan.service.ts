@@ -176,15 +176,30 @@ export class LoanService {
       .filter(l => l.estado === LoanStatus.ACTIVE)
       .reduce((sum, l) => {
         const cuota = Number(l.cuotaSemanal || 0);
-        if (l.frecuenciaPago === LoanFrecuencia.DIARIO) return sum + cuota * 6;
-        if (l.frecuenciaPago === LoanFrecuencia.QUINCENAL) return sum + cuota / 2;
-        if (l.frecuenciaPago === LoanFrecuencia.MENSUAL) return sum + cuota / 4;
-        return sum + cuota;
+        const balance = Math.max(0, Number(l.balancePendiente || 0));
+        let weeklyQuota = cuota;
+        if (l.frecuenciaPago === LoanFrecuencia.DIARIO) weeklyQuota = cuota * 6;
+        else if (l.frecuenciaPago === LoanFrecuencia.QUINCENAL) weeklyQuota = cuota / 2;
+        else if (l.frecuenciaPago === LoanFrecuencia.MENSUAL) weeklyQuota = cuota / 4;
+        return sum + Math.min(weeklyQuota, balance);
       }, 0);
   });
 
   rendimientoEstimado = computed(() => {
-    return this.loans().reduce((sum, l) => sum + (Number(l.totalAPagar) - Number(l.montoOriginal)), 0);
+    return this.loans().reduce((sum, l) => {
+      const payments = l.payments || [];
+      const morasCobradas = payments
+        .filter((p: any) => p.tipoPago === 'PAGO_MORA')
+        .reduce((s: number, p: any) => s + Number(p.montoAbonado || 0), 0);
+      if (l.modalidad === 'ALQUILER') {
+        const rentasCobradas = payments
+          .filter((p: any) => p.tipoPago === 'CUOTA_RENTA')
+          .reduce((s: number, p: any) => s + Number(p.montoAbonado || 0), 0);
+        return sum + rentasCobradas + morasCobradas;
+      }
+      const interesPactado = Math.max(0, Number(l.totalAPagar) - Number(l.montoOriginal));
+      return sum + interesPactado + morasCobradas;
+    }, 0);
   });
 
   private accessToken: string | null = null;

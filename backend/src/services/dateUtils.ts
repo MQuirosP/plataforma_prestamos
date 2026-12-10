@@ -83,7 +83,18 @@ export function getDueDateList(
   const dueDates: string[] = [];
   let current = new Date(`${startStr}T12:00:00.000Z`);
 
-  if (freq === 'SEMANAL') {
+  if (freq === 'DIARIO') {
+    // Daily Mon-Sat schedule starting the next calendar day (skipping Sundays)
+    current.setUTCDate(current.getUTCDate() + 1);
+    const totalCuotasEstimadas = isAlquiler ? 999999 : Math.ceil(Number(totalAPagar) / cuotaAmount);
+
+    while (getDateStringInTimezone(current, timezone) <= todayStr && dueDates.length < totalCuotasEstimadas) {
+      if (getWeekdayInTimezone(current, timezone) !== 7) {
+        dueDates.push(getDateStringInTimezone(current, timezone));
+      }
+      current.setUTCDate(current.getUTCDate() + 1);
+    }
+  } else if (freq === 'SEMANAL') {
     const targetWeekday = diaCobro; // 1 = Mon, 7 = Sun
     const currentWeekday = getWeekdayInTimezone(startStr, timezone);
     let dayOffset = targetWeekday - currentWeekday;

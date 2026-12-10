@@ -140,10 +140,8 @@ export class ClientsDirectoryComponent implements OnInit {
   });
 
   ngOnInit() {
-    // Only load if not loaded or if we want to ensure freshness
-    if (this.clientService.clients().length === 0) {
-      this.clientService.loadClients();
-    }
+    const hasCached = this.clientService.clients().length > 0;
+    void this.clientService.loadClients(hasCached);
   }
 
   getLoanCount(clientId: string): number {

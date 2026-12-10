@@ -1684,6 +1684,7 @@ export class DashboardComponent implements OnInit {
     const balance = Number(loan.balancePendiente || 0);
     const isAlquiler = loan.modalidad === 'ALQUILER';
     const tz = this.loanService.settings()?.timezone || 'America/Costa_Rica';
+    const diasMinimos = this.loanService.settings()?.diasMinimosPrimerCobro ?? 3;
     const payments = loan.payments || [];
     const raw: PresetItem[] = [];
 
@@ -1701,7 +1702,7 @@ export class DashboardComponent implements OnInit {
           .filter((p: any) => p.tipoPago === 'CUOTA_RENTA')
           .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
         const numPagadas = cuota > 0 ? Math.floor(totalRentaPaid / cuota) : 0;
-        const dueDates = getDueDateListFrontend(startStr, todayStr, loan.frecuenciaPago || 'SEMANAL', Number(loan.diaCobro || 1));
+        const dueDates = getDueDateListFrontend(startStr, todayStr, loan.frecuenciaPago || 'SEMANAL', Number(loan.diaCobro || 1), diasMinimos);
         if (dueDates.length > numPagadas) rentasAtrasadas = dueDates.length - numPagadas;
       }
 
@@ -1762,7 +1763,7 @@ export class DashboardComponent implements OnInit {
           .filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA')
           .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
         const numAbonadas = cuota > 0 ? Math.floor(totalPaid / cuota) : 0;
-        const dueDates = getDueDateListFrontend(startStr, todayStr, loan.frecuenciaPago || 'SEMANAL', Number(loan.diaCobro || 1));
+        const dueDates = getDueDateListFrontend(startStr, todayStr, loan.frecuenciaPago || 'SEMANAL', Number(loan.diaCobro || 1), diasMinimos, Number(loan.totalAPagar || 0), cuota);
         if (dueDates.length > numAbonadas) cuotasAtrasadas = dueDates.length - numAbonadas;
       }
 

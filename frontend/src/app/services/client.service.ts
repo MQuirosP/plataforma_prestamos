@@ -28,8 +28,8 @@ export class ClientService {
     };
   }
 
-  async loadClients() {
-    this.loading.set(true);
+  async loadClients(silent: boolean = false) {
+    if (!silent) this.loading.set(true);
     this.error.set(null);
     try {
       const data = await firstValueFrom(
@@ -37,10 +37,21 @@ export class ClientService {
       );
       this.clients.set(data);
     } catch (err: any) {
-      this.error.set('Error al cargar clientes');
+      if (!silent) this.error.set('Error al cargar clientes');
     } finally {
-      this.loading.set(false);
+      if (!silent) this.loading.set(false);
     }
+  }
+
+  upsertClientLocal(client: Client) {
+    if (!client?.id) return;
+    this.clients.update(current => {
+      const exists = current.some(c => c.id === client.id);
+      const next = exists
+        ? current.map(c => (c.id === client.id ? { ...c, ...client } : c))
+        : [...current, client];
+      return next.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    });
   }
 
   async createClient(clientData: Partial<Client>) {

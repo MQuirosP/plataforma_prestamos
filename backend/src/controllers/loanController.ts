@@ -13,6 +13,8 @@ import { logActivity } from '../services/auditLogger';
 import { getDueDateList } from '../services/dateUtils';
 
 
+const round2 = (value: number): number => Math.round((Number(value) || 0) * 100) / 100;
+
 function getDuePeriodsCount(loan: any, today: Date = new Date(), diasMinimos: number = 3, timezone: string = 'America/Costa_Rica'): number {
   const list = getDueDateList(
     loan.fechaInicio,
@@ -270,14 +272,21 @@ export async function createLoan(req: AuthenticatedRequest, res: Response, next:
     ? (modalidad as LoanModalidad)
     : (defaultModalidad as LoanModalidad);
 
-  const cleanFrecuencia = (frecuenciaPago === 'SEMANAL' || frecuenciaPago === 'QUINCENAL' || frecuenciaPago === 'MENSUAL')
+  const cleanFrecuencia = (frecuenciaPago === 'DIARIO' || frecuenciaPago === 'SEMANAL' || frecuenciaPago === 'QUINCENAL' || frecuenciaPago === 'MENSUAL')
     ? (frecuenciaPago as LoanFrecuencia)
     : ('SEMANAL' as LoanFrecuencia);
+
+  if (parsedFineAmount !== null && parsedFineAmount > 0 && !['DAILY', 'WEEKLY', 'MONTHLY'].includes(String(fineFrequency || ''))) {
+    return res.status(400).json({ error: 'Debe seleccionar una frecuencia válida para la multa (Diaria, Semanal o Mensual).' });
+  }
 
   let totalAPagar: number;
   if (cleanModalidad === 'ALQUILER') {
     totalAPagar = parsedMonto;
   } else if (parsedTotalAPagarDirect !== null) {
+    if (parsedTotalAPagarDirect < parsedMonto) {
+      return res.status(400).json({ error: 'El monto total a pagar no puede ser menor al monto original prestado.' });
+    }
     totalAPagar = parsedTotalAPagarDirect;
   } else {
     let gananciaPorcentaje = 50;
@@ -346,10 +355,25 @@ export async function createLoan(req: AuthenticatedRequest, res: Response, next:
   }
 
   if (isUsingMemoryStore()) {
+    let memClient = clientId ? inMemoryStore.clients.find(c => c.id === clientId) : undefined;
+    if (!memClient) {
+      memClient = {
+        id: clientId || `client-mock-${Date.now()}`,
+        prestamistaId,
+        nombre: cleanNombre || 'Desconocido',
+        telefono: cleanTelefono || '',
+        tipoIdentificacion: cleanTipoId,
+        numeroIdentificacion: cleanNumeroId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      inMemoryStore.clients.push(memClient);
+    }
+
     const newLoan: any = {
       id: `loan-${Date.now()}`,
       prestamistaId,
-      clientId: clientId || `client-mock-${Date.now()}`,
+      clientId: memClient.id,
       montoOriginal: parsedMonto,
       totalAPagar,
       cuotaSemanal: parsedCuota,
@@ -364,9 +388,12 @@ export async function createLoan(req: AuthenticatedRequest, res: Response, next:
       frecuenciaPago: cleanFrecuencia
     };
     inMemoryStore.loans.push(newLoan);
-    await logActivity(req, 'CREAR_LOAN', `Creó préstamo de ${totalAPagar} para el cliente ${cleanNombre} (${cleanModalidad})`);
+    await logActivity(req, 'CREAR_LOAN', `Creó préstamo de ${totalAPagar} para el cliente ${memClient.nombre} (${cleanModalidad})`);
     return res.status(201).json({
       ...newLoan,
+      client: memClient,
+      clienteNombre: memClient.nombre,
+      clienteTelefono: memClient.telefono,
       balancePendiente: totalAPagar,
       cuotaActual: 0,
       cuotasTotales: cleanModalidad === 'ALQUILER' ? 0 : Math.ceil(totalAPagar / parsedCuota),
@@ -425,6 +452,8 @@ export async function createLoan(req: AuthenticatedRequest, res: Response, next:
       balancePendiente: Number(result.totalAPagar),
       cuotaActual: 0,
       cuotasTotales: cleanModalidad === 'ALQUILER' ? 0 : Math.ceil(Number(result.totalAPagar) / Number(result.cuotaSemanal)),
+      clienteNombre: result.client?.nombre || cleanNombre || 'Desconocido',
+      clienteTelefono: result.client?.telefono || cleanTelefono || '',
       payments: []
     });
   } catch (err: any) { next(err); }
@@ -469,24 +498,26 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
     const payments = inMemoryStore.payments.filter(p => p.loanId === loanId);
     
     if (cleanTipoPago === 'PAGO_MORA') {
-      const balanceMora = Number(loan.multasAcumuladas || 0);
-      if (parsedMonto > balanceMora) {
+      const balanceMora = round2(Number(loan.multasAcumuladas || 0));
+      if (round2(parsedMonto) > balanceMora) {
         return res.status(400).json({ error: `El abono de mora supera el balance pendiente de ${balanceMora}` });
       }
-      loan.multasAcumuladas = Math.max(0, balanceMora - parsedMonto);
+      loan.multasAcumuladas = Math.max(0, round2(balanceMora - parsedMonto));
     } else if (cleanTipoPago === 'CONDONACION_MORA') {
-      loan.multasAcumuladas = 0;
+      const balanceMora = round2(Number(loan.multasAcumuladas || 0));
+      loan.montoCondonado = round2(Number(loan.montoCondonado || 0) + parsedMonto);
+      loan.multasAcumuladas = Math.max(0, round2(balanceMora - parsedMonto));
     } else {
       if (isAlquiler && cleanTipoPago === 'ABONO_CAPITAL') {
         const totalAbonadoCapital = payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + p.montoAbonado, 0);
-        const balanceCapital = Number(loan.montoOriginal) - totalAbonadoCapital;
-        if (parsedMonto > balanceCapital) {
+        const balanceCapital = round2(Number(loan.montoOriginal) - totalAbonadoCapital);
+        if (round2(parsedMonto) > balanceCapital) {
           return res.status(400).json({ error: `El abono a capital supera el balance de capital pendiente de ${balanceCapital}` });
         }
       } else if (!isAlquiler) {
         const totalAbonado = payments.filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p: any) => sum + Number(p.montoAbonado), 0);
-        const balancePendiente = Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0) - totalAbonado;
-        if (parsedMonto > balancePendiente) {
+        const balancePendiente = round2(Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0) - totalAbonado);
+        if (round2(parsedMonto) > balancePendiente) {
           return res.status(400).json({ error: `El abono supera el balance pendiente de ${balancePendiente}` });
         }
       }
@@ -519,14 +550,15 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
       else if (metodo === MetodoPago.TRANSFERENCIA) caja.saldoTransferencia += parsedMonto;
     }
 
-    if (isAlquiler && cleanTipoPago === 'ABONO_CAPITAL') {
-      const totalAbonadoCapital = payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + p.montoAbonado, 0) + parsedMonto;
-      if (totalAbonadoCapital >= Number(loan.montoOriginal)) {
+    const remainingMultasMem = round2(Number(loan.multasAcumuladas || 0));
+    if (isAlquiler) {
+      const totalAbonadoCapital = payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + p.montoAbonado, 0) + (cleanTipoPago === 'ABONO_CAPITAL' ? parsedMonto : 0);
+      if (round2(totalAbonadoCapital) >= round2(Number(loan.montoOriginal)) && remainingMultasMem <= 0) {
         loan.estado = LoanStatus.PAID;
       }
-    } else if (!isAlquiler && cleanTipoPago !== 'CONDONACION_MORA' && cleanTipoPago !== 'PAGO_MORA') {
-      const totalAbonado = payments.filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p: any) => sum + Number(p.montoAbonado), 0) + parsedMonto;
-      if (totalAbonado >= Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0)) {
+    } else {
+      const totalAbonado = payments.filter((p: any) => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p: any) => sum + Number(p.montoAbonado), 0) + (cleanTipoPago !== 'CONDONACION_MORA' && cleanTipoPago !== 'PAGO_MORA' ? parsedMonto : 0);
+      if (round2(totalAbonado) >= round2(Number(loan.totalAPagar)) && remainingMultasMem <= 0) {
         loan.estado = LoanStatus.PAID;
       }
     }
@@ -552,31 +584,37 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
         cleanTipoPago = isAlquiler ? (tipoPago === 'ABONO_CAPITAL' ? PaymentTipo.ABONO_CAPITAL : PaymentTipo.CUOTA_RENTA) : PaymentTipo.ABONO_CAPITAL;
       }
 
+      let remainingMultas = round2(Number(loan.multasAcumuladas || 0));
       if (cleanTipoPago === PaymentTipo.PAGO_MORA) {
-        const balanceMora = Number(loan.multasAcumuladas || 0);
-        if (parsedMonto > balanceMora) {
+        const balanceMora = remainingMultas;
+        if (round2(parsedMonto) > balanceMora) {
           throw new AppError(400, `El abono de mora supera el balance pendiente de ${balanceMora}`);
         }
+        remainingMultas = Math.max(0, round2(balanceMora - parsedMonto));
         await tx.loan.update({
           where: { id: loanId },
-          data: { multasAcumuladas: { decrement: parsedMonto } }
+          data: { multasAcumuladas: remainingMultas }
         });
       } else if (cleanTipoPago === PaymentTipo.CONDONACION_MORA) {
+        remainingMultas = Math.max(0, round2(remainingMultas - parsedMonto));
         await tx.loan.update({
           where: { id: loanId },
-          data: { multasAcumuladas: 0 }
+          data: {
+            montoCondonado: { increment: parsedMonto },
+            multasAcumuladas: remainingMultas
+          }
         });
       } else {
         if (isAlquiler && cleanTipoPago === PaymentTipo.ABONO_CAPITAL) {
           const totalAbonadoCapital = loan.payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-          const balanceCapital = Number(loan.montoOriginal) - totalAbonadoCapital;
-          if (parsedMonto > balanceCapital) {
+          const balanceCapital = round2(Number(loan.montoOriginal) - totalAbonadoCapital);
+          if (round2(parsedMonto) > balanceCapital) {
             throw new AppError(400, `El abono a capital supera el balance de capital pendiente de ${balanceCapital}`);
           }
         } else if (!isAlquiler) {
           const totalAbonado = loan.payments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p) => sum + Number(p.montoAbonado), 0);
-          const balancePendiente = Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0) - totalAbonado;
-          if (parsedMonto > balancePendiente) {
+          const balancePendiente = round2(Number(loan.totalAPagar) + remainingMultas - totalAbonado);
+          if (round2(parsedMonto) > balancePendiente) {
             throw new AppError(400, `El abono supera el balance pendiente de ${balancePendiente}`);
           }
         }
@@ -596,17 +634,17 @@ export async function addPayment(req: AuthenticatedRequest, res: Response, next:
         }
       });
 
-      if (isAlquiler && cleanTipoPago === PaymentTipo.ABONO_CAPITAL) {
-        const totalAbonadoCapital = loan.payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + Number(p.montoAbonado), 0) + parsedMonto;
-        if (totalAbonadoCapital >= Number(loan.montoOriginal)) {
+      if (isAlquiler) {
+        const totalAbonadoCapital = loan.payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((sum, p) => sum + Number(p.montoAbonado), 0) + (cleanTipoPago === PaymentTipo.ABONO_CAPITAL ? parsedMonto : 0);
+        if (round2(totalAbonadoCapital) >= round2(Number(loan.montoOriginal)) && remainingMultas <= 0) {
           await tx.loan.update({
             where: { id: loanId },
             data: { estado: LoanStatus.PAID }
           });
         }
-      } else if (!isAlquiler && cleanTipoPago !== PaymentTipo.CONDONACION_MORA && cleanTipoPago !== PaymentTipo.PAGO_MORA) {
-        const totalAbonado = loan.payments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p) => sum + Number(p.montoAbonado), 0) + parsedMonto;
-        if (totalAbonado >= Number(loan.totalAPagar) + Number(loan.multasAcumuladas || 0)) {
+      } else {
+        const totalAbonado = loan.payments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((sum, p) => sum + Number(p.montoAbonado), 0) + (cleanTipoPago !== PaymentTipo.CONDONACION_MORA && cleanTipoPago !== PaymentTipo.PAGO_MORA ? parsedMonto : 0);
+        if (round2(totalAbonado) >= round2(Number(loan.totalAPagar)) && remainingMultas <= 0) {
           await tx.loan.update({
             where: { id: loanId },
             data: { estado: LoanStatus.PAID }
@@ -678,24 +716,27 @@ export async function deletePayment(req: AuthenticatedRequest, res: Response, ne
     inMemoryStore.payments.splice(payIdx, 1);
 
     if (payment.tipoPago === 'PAGO_MORA') {
-      loan.multasAcumuladas = Number(loan.multasAcumuladas || 0) + Number(payment.montoAbonado);
+      loan.multasAcumuladas = round2(Number(loan.multasAcumuladas || 0) + Number(payment.montoAbonado));
+    } else if (payment.tipoPago === 'CONDONACION_MORA') {
+      loan.montoCondonado = Math.max(0, round2(Number(loan.montoCondonado || 0) - Number(payment.montoAbonado)));
     }
 
-    // Ajustar CajaCobrador si el creador es COBRADOR
+    // Ajustar CajaCobrador si el creador es COBRADOR (sin permitir saldo negativo tras liquidación)
     if (payment.creadoPorId && payment.tipoPago !== 'CONDONACION_MORA') {
       const creator = inMemoryStore.users.find(u => u.id === payment.creadoPorId);
       if (creator && creator.rol === Role.COBRADOR) {
         const caja = inMemoryStore.cajas.find(c => c.cobradorId === payment.creadoPorId);
         if (caja) {
-          if (payment.metodoPago === MetodoPago.EFECTIVO) caja.saldoEfectivo -= payment.montoAbonado;
-          else if (payment.metodoPago === MetodoPago.SINPE) caja.saldoSinpe -= payment.montoAbonado;
-          else if (payment.metodoPago === MetodoPago.TRANSFERENCIA) caja.saldoTransferencia -= payment.montoAbonado;
+          if (payment.metodoPago === MetodoPago.EFECTIVO) caja.saldoEfectivo = Math.max(0, round2(caja.saldoEfectivo - payment.montoAbonado));
+          else if (payment.metodoPago === MetodoPago.SINPE) caja.saldoSinpe = Math.max(0, round2(caja.saldoSinpe - payment.montoAbonado));
+          else if (payment.metodoPago === MetodoPago.TRANSFERENCIA) caja.saldoTransferencia = Math.max(0, round2(caja.saldoTransferencia - payment.montoAbonado));
         }
       }
     }
 
     // Asegurar que el préstamo vuelve a estar activo al remover el abono
     loan.estado = LoanStatus.ACTIVE;
+    await updatePenaltiesForTenant(loan.prestamistaId);
 
     return res.json({ success: true, message: 'Pago eliminado correctamente' });
   }
@@ -703,7 +744,8 @@ export async function deletePayment(req: AuthenticatedRequest, res: Response, ne
   try {
     const result = await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({
-        where: { id: paymentId }
+        where: { id: paymentId },
+        include: { loan: true }
       });
 
       if (!payment || payment.loanId !== loanId) {
@@ -714,20 +756,23 @@ export async function deletePayment(req: AuthenticatedRequest, res: Response, ne
         where: { id: paymentId }
       });
 
+      const loanUpdateData: any = { estado: LoanStatus.ACTIVE };
       if (payment.tipoPago === PaymentTipo.PAGO_MORA) {
-        await tx.loan.update({
-          where: { id: loanId },
-          data: { multasAcumuladas: { increment: payment.montoAbonado } }
-        });
+        loanUpdateData.multasAcumuladas = { increment: payment.montoAbonado };
+      } else if (payment.tipoPago === PaymentTipo.CONDONACION_MORA) {
+        loanUpdateData.montoCondonado = Math.max(
+          0,
+          round2(Number(payment.loan.montoCondonado || 0) - Number(payment.montoAbonado))
+        );
       }
 
-      // Poner el préstamo en ACTIVE
+      // Poner el préstamo en ACTIVE y actualizar multas/condonación
       await tx.loan.update({
         where: { id: loanId },
-        data: { estado: LoanStatus.ACTIVE }
+        data: loanUpdateData
       });
 
-      // Si fue creado por un cobrador, restar de su CajaCobrador
+      // Si fue creado por un cobrador, restar de su CajaCobrador sin bajar de 0
       if (payment.creadoPorId && payment.tipoPago !== PaymentTipo.CONDONACION_MORA) {
         const creator = await tx.user.findUnique({
           where: { id: payment.creadoPorId },
@@ -736,17 +781,17 @@ export async function deletePayment(req: AuthenticatedRequest, res: Response, ne
 
         if (creator && creator.rol === Role.COBRADOR) {
           const amount = Number(payment.montoAbonado);
-          const updateField = payment.metodoPago === MetodoPago.EFECTIVO
-            ? { saldoEfectivo: { decrement: amount } }
-            : payment.metodoPago === MetodoPago.SINPE
-              ? { saldoSinpe: { decrement: amount } }
-              : { saldoTransferencia: { decrement: amount } };
-
           const caja = await tx.cajaCobrador.findUnique({
             where: { cobradorId: payment.creadoPorId }
           });
 
           if (caja) {
+            const updateField = payment.metodoPago === MetodoPago.EFECTIVO
+              ? { saldoEfectivo: Math.max(0, round2(Number(caja.saldoEfectivo) - amount)) }
+              : payment.metodoPago === MetodoPago.SINPE
+                ? { saldoSinpe: Math.max(0, round2(Number(caja.saldoSinpe) - amount)) }
+                : { saldoTransferencia: Math.max(0, round2(Number(caja.saldoTransferencia) - amount)) };
+
             await tx.cajaCobrador.update({
               where: { cobradorId: payment.creadoPorId },
               data: updateField
@@ -757,6 +802,8 @@ export async function deletePayment(req: AuthenticatedRequest, res: Response, ne
 
       return payment;
     });
+
+    await updatePenaltiesForTenant(result.loan.prestamistaId);
 
     return res.json({ success: true, message: 'Pago eliminado correctamente', payment: result });
   } catch (err: any) { next(err); }
@@ -1063,9 +1110,9 @@ export async function condonarMora(req: AuthenticatedRequest, res: Response, nex
       return res.status(404).json({ error: 'Préstamo no encontrado' });
     }
     const currentCondonado = Number(loan.montoCondonado || 0);
-    const newCondonado = currentCondonado + parsedMonto;
+    const newCondonado = round2(currentCondonado + parsedMonto);
     const currentMultas = Number(loan.multasAcumuladas || 0);
-    const newMultas = Math.max(0, currentMultas - parsedMonto);
+    const newMultas = Math.max(0, round2(currentMultas - parsedMonto));
     loan.montoCondonado = newCondonado;
     loan.multasAcumuladas = newMultas;
 
@@ -1081,13 +1128,25 @@ export async function condonarMora(req: AuthenticatedRequest, res: Response, nex
       fechaPago: new Date()
     });
 
+    if (newMultas <= 0) {
+      const loanPayments = inMemoryStore.payments.filter(p => p.loanId === id);
+      if (loan.modalidad === 'ALQUILER') {
+        const totalCap = loanPayments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((s, p) => s + Number(p.montoAbonado), 0);
+        if (round2(totalCap) >= round2(Number(loan.montoOriginal))) loan.estado = LoanStatus.PAID;
+      } else {
+        const totalAb = loanPayments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((s, p) => s + Number(p.montoAbonado), 0);
+        if (round2(totalAb) >= round2(Number(loan.totalAPagar))) loan.estado = LoanStatus.PAID;
+      }
+    }
+
     await logActivity(req, 'CONDONAR_MORA', `Condonó ₡${parsedMonto} de mora al cliente ${(loan as any).client?.nombre || 'Desconocido'}. Motivo: ${cleanMotivo}`);
     return res.json({ success: true, message: `Se condonaron ₡${parsedMonto} de mora correctamente`, loan });
   }
 
   try {
     const loan = await prisma.loan.findFirst({
-      where: { id, prestamistaId }
+      where: { id, prestamistaId },
+      include: { payments: true }
     });
 
     if (!loan) {
@@ -1095,9 +1154,20 @@ export async function condonarMora(req: AuthenticatedRequest, res: Response, nex
     }
 
     const currentCondonado = Number(loan.montoCondonado || 0);
-    const newCondonado = currentCondonado + parsedMonto;
+    const newCondonado = round2(currentCondonado + parsedMonto);
     const currentMultas = Number(loan.multasAcumuladas || 0);
-    const newMultas = Math.max(0, currentMultas - parsedMonto);
+    const newMultas = Math.max(0, round2(currentMultas - parsedMonto));
+
+    let shouldMarkPaid = false;
+    if (newMultas <= 0) {
+      if (loan.modalidad === 'ALQUILER') {
+        const totalCap = loan.payments.filter(p => p.tipoPago === 'ABONO_CAPITAL').reduce((s, p) => s + Number(p.montoAbonado), 0);
+        shouldMarkPaid = round2(totalCap) >= round2(Number(loan.montoOriginal));
+      } else {
+        const totalAb = loan.payments.filter(p => p.tipoPago !== 'CONDONACION_MORA' && p.tipoPago !== 'PAGO_MORA').reduce((s, p) => s + Number(p.montoAbonado), 0);
+        shouldMarkPaid = round2(totalAb) >= round2(Number(loan.totalAPagar));
+      }
+    }
 
     await prisma.payment.create({
       data: {
@@ -1114,7 +1184,8 @@ export async function condonarMora(req: AuthenticatedRequest, res: Response, nex
       where: { id },
       data: {
         montoCondonado: newCondonado,
-        multasAcumuladas: newMultas
+        multasAcumuladas: newMultas,
+        ...(shouldMarkPaid ? { estado: LoanStatus.PAID } : {})
       },
       include: {
         payments: true

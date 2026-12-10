@@ -42,14 +42,28 @@ export function getDueDateListFrontend(
   cutoffDateStr: string,
   frecuenciaPago: string = 'SEMANAL',
   diaCobro: number = 1,
-  diasMinimos: number = 3
+  diasMinimos: number = 3,
+  totalAPagar?: number,
+  cuotaSemanal?: number
 ): string[] {
   const dueDates: string[] = [];
   const startStr = getDateStringInTimezone(startDateStr);
   const cutoffStr = getDateStringInTimezone(cutoffDateStr);
+  const maxCuotas = totalAPagar && cuotaSemanal && cuotaSemanal > 0
+    ? Math.ceil(totalAPagar / cuotaSemanal)
+    : 999999;
   let current = new Date(`${startStr}T12:00:00.000Z`);
 
-  if (frecuenciaPago === 'SEMANAL') {
+  if (frecuenciaPago === 'DIARIO') {
+    current.setUTCDate(current.getUTCDate() + 1);
+    const limit = new Date(`${cutoffStr}T12:00:00.000Z`);
+    while (current.getTime() <= limit.getTime() && dueDates.length < maxCuotas) {
+      if (current.getUTCDay() !== 0) {
+        dueDates.push(current.toISOString().split('T')[0]);
+      }
+      current.setUTCDate(current.getUTCDate() + 1);
+    }
+  } else if (frecuenciaPago === 'SEMANAL') {
     const targetWeekday = diaCobro && diaCobro >= 1 && diaCobro <= 7 ? diaCobro : 1;
     const startWeekday = current.getUTCDay() === 0 ? 7 : current.getUTCDay();
     let dayOffset = targetWeekday - startWeekday;
@@ -58,7 +72,7 @@ export function getDueDateListFrontend(
     current.setUTCDate(current.getUTCDate() + dayOffset);
 
     const limit = new Date(`${cutoffStr}T12:00:00.000Z`);
-    while (current.getTime() <= limit.getTime()) {
+    while (current.getTime() <= limit.getTime() && dueDates.length < maxCuotas) {
       dueDates.push(current.toISOString().split('T')[0]);
       current.setUTCDate(current.getUTCDate() + 7);
     }
@@ -87,7 +101,7 @@ export function getDueDateListFrontend(
     }
 
     const limit = new Date(`${cutoffStr}T12:00:00.000Z`);
-    while (current.getTime() <= limit.getTime()) {
+    while (current.getTime() <= limit.getTime() && dueDates.length < maxCuotas) {
       dueDates.push(current.toISOString().split('T')[0]);
       if (isBiweekly) {
         current.setUTCDate(current.getUTCDate() + 14);
@@ -111,7 +125,7 @@ export function getDueDateListFrontend(
     current.setUTCDate(Math.min(targetDay, daysInM));
 
     const limit = new Date(`${cutoffStr}T12:00:00.000Z`);
-    while (current.getTime() <= limit.getTime()) {
+    while (current.getTime() <= limit.getTime() && dueDates.length < maxCuotas) {
       dueDates.push(current.toISOString().split('T')[0]);
       current.setUTCMonth(current.getUTCMonth() + 1);
       const mDays = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + 1, 0)).getUTCDate();
@@ -159,7 +173,15 @@ export function getNextDueDateInfo(
 
   // Compute first due date
   let current = new Date(`${startStr}T12:00:00.000Z`);
-  if (freq === 'SEMANAL') {
+  if (freq === 'DIARIO') {
+    let remaining = targetIdx + 1;
+    while (remaining > 0) {
+      current.setUTCDate(current.getUTCDate() + 1);
+      if (current.getUTCDay() !== 0) {
+        remaining--;
+      }
+    }
+  } else if (freq === 'SEMANAL') {
     const targetWeekday = loan.diaCobro;
     const startWeekday = getWeekdayInTimezone(startStr, timezone);
     let dayOffset = targetWeekday - startWeekday;
