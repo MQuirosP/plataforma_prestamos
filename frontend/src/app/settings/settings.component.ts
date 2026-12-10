@@ -54,7 +54,16 @@ import { DateFieldComponent } from '../shared/date-field/date-field.component';
             <button (click)="goBack.emit()" class="bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-caterpillar text-xs font-bold py-1.5 px-3 rounded-lg uppercase tracking-wider transition">Regresar</button>
           </div>
 
-          <form *ngIf="loanService.currentUser()?.rol === Role.PRESTAMISTA && activeTab() === 'config'" (submit)="saveSettings($event)" class="space-y-4">
+          <!-- Skeleton Loader for Settings Form -->
+          <div *ngIf="loanService.currentUser()?.rol === Role.PRESTAMISTA && activeTab() === 'config' && loanService.loading() && !loanService.settings()" class="space-y-4 animate-pulse">
+            <div *ngFor="let item of [1, 2, 3, 4, 5]" class="space-y-1.5">
+              <div class="h-3 w-32 bg-industrial-surface rounded"></div>
+              <div class="h-11 w-full bg-industrial-surface rounded-lg border border-industrial-border"></div>
+            </div>
+            <div class="h-11 w-full bg-industrial-surface rounded-lg"></div>
+          </div>
+
+          <form *ngIf="loanService.currentUser()?.rol === Role.PRESTAMISTA && activeTab() === 'config' && (!loanService.loading() || loanService.settings())" (submit)="saveSettings($event)" class="space-y-4">
             
             <!-- Nombre de Negocio -->
             <div>

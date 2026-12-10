@@ -52,7 +52,8 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
               <!-- Selector de Cliente Existente -->
               <div *ngIf="clientMode === 'existing'" @expandCollapse>
                 <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Seleccionar Cliente</label>
-                <div class="group relative flex items-stretch rounded-lg overflow-hidden border border-industrial-border focus-within:border-caterpillar transition-colors duration-150 bg-industrial-surface">
+                <div *ngIf="clientService.loading()" class="h-11 w-full bg-industrial-surface border border-industrial-border rounded-lg animate-pulse"></div>
+                <div *ngIf="!clientService.loading()" class="group relative flex items-stretch rounded-lg overflow-hidden border border-industrial-border focus-within:border-caterpillar transition-colors duration-150 bg-industrial-surface">
                   <select [(ngModel)]="newLoanData.clientId" name="clientId"
                           class="w-full bg-transparent text-white text-sm px-3 py-3 pr-12 focus:outline-none appearance-none cursor-pointer">
                     <option value="" disabled>Seleccione un cliente...</option>

@@ -164,19 +164,30 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
           <!-- Premium Skeleton List while loading loans -->
           <div *ngIf="loanService.loading()" class="space-y-3">
             <div *ngFor="let item of [1, 2, 3]" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 space-y-3 animate-pulse">
-              <div class="flex justify-between items-start">
+              <div class="flex justify-between items-start gap-2">
                 <div class="space-y-2">
-                  <div class="h-4 w-32 bg-industrial-surface rounded"></div>
-                  <div class="h-3 w-20 bg-industrial-surface/60 rounded"></div>
+                  <div class="flex items-center gap-2">
+                    <div class="h-4 w-28 bg-industrial-surface rounded"></div>
+                    <div class="h-4 w-16 bg-industrial-surface/70 rounded"></div>
+                  </div>
+                  <div class="h-3 w-24 bg-industrial-surface/60 rounded"></div>
                 </div>
-                <div class="space-y-1 text-right">
-                  <div class="h-3 w-16 bg-industrial-surface/60 rounded ml-auto"></div>
-                  <div class="h-4 w-24 bg-industrial-surface rounded ml-auto"></div>
+                <div class="space-y-1.5 text-right">
+                  <div class="h-3 w-14 bg-industrial-surface/60 rounded ml-auto"></div>
+                  <div class="h-5 w-24 bg-industrial-surface rounded ml-auto"></div>
                 </div>
               </div>
-              <div class="pt-3 border-t border-industrial-border/60 flex justify-between">
-                <div class="h-3 w-24 bg-industrial-surface/40 rounded"></div>
-                <div class="h-7 w-20 bg-industrial-surface rounded-lg"></div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-industrial-border/50">
+                <div class="h-7 bg-industrial-surface/50 rounded"></div>
+                <div class="h-7 bg-industrial-surface/50 rounded"></div>
+                <div class="h-7 bg-industrial-surface/50 rounded"></div>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <div class="h-8 flex-1 bg-industrial-surface rounded-lg"></div>
+                <div class="h-8 flex-1 bg-industrial-surface/80 rounded-lg"></div>
+                <div class="h-8 w-8 bg-industrial-surface/60 rounded-lg"></div>
+                <div class="h-8 w-8 bg-industrial-surface/60 rounded-lg"></div>
+                <div class="h-8 w-8 bg-industrial-surface/60 rounded-lg"></div>
               </div>
             </div>
           </div>
@@ -859,7 +870,24 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
             </button>
           </div>
 
-          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Analizando cartera...</div>
+          <div *ngIf="loadingFinancial()" class="space-y-4 animate-pulse">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="h-3 w-44 bg-industrial-dark rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-3.5 w-5/6 bg-industrial-dark/70 rounded"></div>
+              <div class="h-4 w-full bg-industrial-dark rounded pt-1"></div>
+            </div>
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="flex justify-between">
+                <div class="h-3 w-28 bg-industrial-dark rounded"></div>
+                <div class="h-3 w-16 bg-industrial-dark rounded"></div>
+              </div>
+              <div class="h-2.5 w-full bg-industrial-dark rounded-full"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/70 rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/70 rounded"></div>
+            </div>
+          </div>
 
           <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
             <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
@@ -921,7 +949,22 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
             <button (click)="loadFinancialSummary('month')" [class]="financialRange() === 'month' ? 'bg-caterpillar text-industrial-black border-caterpillar' : 'bg-industrial-surface text-industrial-muted border-industrial-border hover:text-white'" class="flex-1 py-2 rounded-lg text-[11px] font-black uppercase border transition">Este Mes</button>
           </div>
 
-          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Cargando flujo de caja...</div>
+          <div *ngIf="loadingFinancial()" class="space-y-4 animate-pulse">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="h-3.5 w-full bg-industrial-dark rounded"></div>
+              <div class="h-4 w-full bg-industrial-dark/90 rounded"></div>
+              <div class="h-2 w-full bg-industrial-dark rounded-full"></div>
+            </div>
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-3">
+              <div class="h-3 w-40 bg-industrial-dark rounded"></div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="h-12 bg-industrial-dark rounded-lg"></div>
+                <div class="h-12 bg-industrial-dark rounded-lg"></div>
+                <div class="h-12 bg-industrial-dark rounded-lg"></div>
+              </div>
+              <div class="h-3 w-full bg-industrial-dark/70 rounded"></div>
+            </div>
+          </div>
 
           <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
             <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5 text-xs font-mono">
@@ -987,7 +1030,20 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
             </button>
           </div>
 
-          <div *ngIf="loadingFinancial()" class="py-10 text-center text-xs text-industrial-muted">Calculando rentabilidad...</div>
+          <div *ngIf="loadingFinancial()" class="space-y-4 animate-pulse">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="h-3 w-36 bg-industrial-dark rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-4 w-full bg-industrial-dark rounded"></div>
+            </div>
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="h-3 w-44 bg-industrial-dark rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark/80 rounded"></div>
+              <div class="h-4 w-full bg-industrial-dark rounded"></div>
+            </div>
+          </div>
 
           <div *ngIf="!loadingFinancial() && financialSummary()" class="space-y-4">
             <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono">
@@ -1027,20 +1083,34 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
               <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
-          <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono mb-4">
-            <div class="flex justify-between"><span class="text-industrial-muted">Efectivo:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoEfectivo | number:'1.0-0' }}</span></div>
-            <div class="flex justify-between"><span class="text-industrial-muted">SINPE Móvil:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoSinpe | number:'1.0-0' }}</span></div>
-            <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoTransferencia | number:'1.0-0' }}</span></div>
-            <div class="flex justify-between border-t border-industrial-border pt-2 text-sm"><span class="text-emerald-400 font-bold">TOTAL EN CAJA:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaTotal() | number:'1.0-0' }}</span></div>
-          </div>
-          <p class="text-[10px] text-industrial-muted uppercase font-mono mb-2">Últimas Liquidaciones</p>
-          <div class="space-y-2 max-h-48 overflow-y-auto mb-4">
-            <div *ngIf="misLiquidaciones().length === 0" class="text-center py-4 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">Sin liquidaciones previas.</div>
-            <div *ngFor="let liq of misLiquidaciones()" class="bg-industrial-surface border border-industrial-border p-2.5 rounded-lg text-[11px] font-mono flex justify-between items-center">
-              <span class="text-industrial-muted">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
-              <span class="text-emerald-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTotal | number:'1.0-0' }}</span>
+          <div *ngIf="loadingMiCaja()" class="space-y-4 animate-pulse mb-4">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2.5">
+              <div class="h-3.5 w-full bg-industrial-dark rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark rounded"></div>
+              <div class="h-3.5 w-full bg-industrial-dark rounded"></div>
+              <div class="h-4 w-full bg-industrial-dark/90 rounded"></div>
+            </div>
+            <div class="space-y-2">
+              <div class="h-10 bg-industrial-surface border border-industrial-border rounded-lg"></div>
+              <div class="h-10 bg-industrial-surface border border-industrial-border rounded-lg"></div>
             </div>
           </div>
+          <ng-container *ngIf="!loadingMiCaja()">
+            <div class="bg-industrial-surface border border-industrial-border rounded-xl p-4 space-y-2 text-xs font-mono mb-4">
+              <div class="flex justify-between"><span class="text-industrial-muted">Efectivo:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoEfectivo | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">SINPE Móvil:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoSinpe | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between"><span class="text-industrial-muted">Transferencia:</span><span class="text-white font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaDetalle().saldoTransferencia | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between border-t border-industrial-border pt-2 text-sm"><span class="text-emerald-400 font-bold">TOTAL EN CAJA:</span><span class="text-emerald-400 font-black">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ miCajaTotal() | number:'1.0-0' }}</span></div>
+            </div>
+            <p class="text-[10px] text-industrial-muted uppercase font-mono mb-2">Últimas Liquidaciones</p>
+            <div class="space-y-2 max-h-48 overflow-y-auto mb-4">
+              <div *ngIf="misLiquidaciones().length === 0" class="text-center py-4 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">Sin liquidaciones previas.</div>
+              <div *ngFor="let liq of misLiquidaciones()" class="bg-industrial-surface border border-industrial-border p-2.5 rounded-lg text-[11px] font-mono flex justify-between items-center">
+                <span class="text-industrial-muted">{{ liq.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span class="text-emerald-400 font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }} {{ liq.montoTotal | number:'1.0-0' }}</span>
+              </div>
+            </div>
+          </ng-container>
           <button (click)="showMiCajaModal.set(false)" class="w-full bg-industrial-surface border border-industrial-border text-white hover:border-caterpillar/40 text-xs font-bold py-3 rounded-lg transition uppercase">
             Cerrar y volver
           </button>
@@ -1109,6 +1179,7 @@ export class DashboardComponent implements OnInit {
   financialRange = signal<'today' | 'week' | 'month'>('today');
   financialSummary = signal<any | null>(null);
   showMiCajaModal = signal<boolean>(false);
+  loadingMiCaja = signal<boolean>(false);
   miCajaTotal = signal<number>(0);
   miCajaDetalle = signal<{ saldoEfectivo: number; saldoSinpe: number; saldoTransferencia: number }>({ saldoEfectivo: 0, saldoSinpe: 0, saldoTransferencia: 0 });
   misLiquidaciones = signal<any[]>([]);
@@ -1301,11 +1372,15 @@ export class DashboardComponent implements OnInit {
 
   async openMiCajaModal() {
     this.showMiCajaModal.set(true);
-    await this.loadMiCaja();
+    this.loadingMiCaja.set(true);
     try {
+      await this.loadMiCaja();
       const list = await this.loanService.getLiquidaciones();
       this.misLiquidaciones.set(list || []);
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      this.loadingMiCaja.set(false);
+    }
   }
 
   async openKpiModal(modal: 'cartera' | 'flujo' | 'rendimiento') {
@@ -1587,23 +1662,21 @@ export class DashboardComponent implements OnInit {
   getAbonoPresets(loan: Loan): { label: string; amount: number; tipoPago?: 'CUOTA_RENTA' | 'ABONO_CAPITAL'; moraAmount?: number; badge?: string; highlight?: boolean }[] {
     if (!loan) return [];
 
+    type PresetItem = { label: string; amount: number; tipoPago?: 'CUOTA_RENTA' | 'ABONO_CAPITAL'; moraAmount?: number; badge?: string; highlight?: boolean; priority: number };
     const cuota = Number(loan.cuotaSemanal || 0);
     const multas = Number(loan.multasAcumuladas || 0);
     const balance = Number(loan.balancePendiente || 0);
     const isAlquiler = loan.modalidad === 'ALQUILER';
     const tz = this.loanService.settings()?.timezone || 'America/Costa_Rica';
     const payments = loan.payments || [];
-    const presets: { label: string; amount: number; tipoPago?: 'CUOTA_RENTA' | 'ABONO_CAPITAL'; moraAmount?: number; badge?: string; highlight?: boolean }[] = [];
+    const raw: PresetItem[] = [];
 
     if (isAlquiler) {
       // ── ALQUILER ──────────────────────────────────────────────────────────
-
-      // 1. Una Renta
       if (cuota > 0) {
-        presets.push({ label: '1 Renta', amount: cuota, tipoPago: 'CUOTA_RENTA' });
+        raw.push({ label: '1 Renta', amount: cuota, tipoPago: 'CUOTA_RENTA', priority: 1 });
       }
 
-      // Compute overdue rents
       let rentasAtrasadas = 0;
       if (loan.fechaInicio) {
         const todayStr = getDateStringInTimezone(new Date(), tz);
@@ -1616,45 +1689,55 @@ export class DashboardComponent implements OnInit {
         if (dueDates.length > numPagadas) rentasAtrasadas = dueDates.length - numPagadas;
       }
 
-      // 2. Rentas al Día / Saldar Mora
       const hasOverdueRents = rentasAtrasadas > 0;
       const hasMora = multas > 0;
-      if (hasOverdueRents || hasMora) {
-        const rentasMonto = hasOverdueRents ? rentasAtrasadas * cuota : 0;
+
+      if (hasMora) {
+        raw.push({
+          label: 'Pagar solo Mora',
+          amount: multas,
+          tipoPago: 'CUOTA_RENTA',
+          moraAmount: multas,
+          badge: 'MORA',
+          priority: 2
+        });
+      }
+
+      if (hasMora && cuota > 0) {
+        raw.push({
+          label: '1 Renta + Mora',
+          amount: cuota + multas,
+          tipoPago: 'CUOTA_RENTA',
+          moraAmount: multas,
+          badge: 'INCLUYE MORA',
+          highlight: rentasAtrasadas <= 1,
+          priority: 3
+        });
+      }
+
+      if (hasOverdueRents && rentasAtrasadas >= 2) {
+        const rentasMonto = rentasAtrasadas * cuota;
         const totalAlDia = rentasMonto + multas;
-        const label = hasOverdueRents
-          ? (multas > 0
-              ? `Rentas al Día (${rentasAtrasadas}x + mora)`
-              : (rentasAtrasadas === 1 ? '1 Renta al Día' : `${rentasAtrasadas} Rentas al Día`))
-          : 'Saldar Mora';
-        presets.push({
-          label,
+        raw.push({
+          label: hasMora ? `Rentas al Día (${rentasAtrasadas}x + mora)` : `${rentasAtrasadas} Rentas al Día`,
           amount: totalAlDia,
           tipoPago: 'CUOTA_RENTA',
           moraAmount: hasMora ? multas : 0,
           ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
-          highlight: true
+          highlight: true,
+          priority: 4
         });
       }
 
-      // 3. Liquidar Capital (buy-out the equipment)
       const totalAbonadoCapital = payments
         .filter((p: any) => p.tipoPago === 'ABONO_CAPITAL')
         .reduce((sum: number, p: any) => sum + Number(p.montoAbonado), 0);
       const capitalRestante = Number(loan.montoOriginal || 0) - totalAbonadoCapital;
       if (capitalRestante > 0) {
-        presets.push({ label: 'Liquidar Capital', amount: capitalRestante, tipoPago: 'ABONO_CAPITAL' });
+        raw.push({ label: 'Liquidar Capital', amount: capitalRestante, tipoPago: 'ABONO_CAPITAL', priority: 5 });
       }
-
     } else {
       // ── TRADICIONAL ───────────────────────────────────────────────────────
-
-      // 1. Una Cuota
-      if (cuota > 0) {
-        presets.push({ label: '1 Cuota', amount: Math.min(cuota, balance) });
-      }
-
-      // Compute overdue installments
       let cuotasAtrasadas = 0;
       if (loan.fechaInicio) {
         const todayStr = getDateStringInTimezone(new Date(), tz);
@@ -1667,65 +1750,85 @@ export class DashboardComponent implements OnInit {
         if (dueDates.length > numAbonadas) cuotasAtrasadas = dueDates.length - numAbonadas;
       }
 
-      // 2. Poner al Día — true "current" means overdue installments + mora settled together
       const hasOverdue = cuotasAtrasadas > 0;
       const hasMora = multas > 0;
+      const balanceSinMora = Math.max(0, balance - multas);
 
-      // Si hay mora y cuotas atrasadas a la vez, agregar un chip exclusivo para pagar SOLO la mora
-      if (hasMora && hasOverdue) {
-        presets.push({
+      // 1. 1 Cuota (solo si hay saldo sin mora suficiente para justificar cuota)
+      if (cuota > 0 && balance > cuota && (!hasMora || balanceSinMora > 0)) {
+        raw.push({ label: '1 Cuota', amount: Math.min(cuota, balance), priority: 1 });
+      }
+
+      // 2. Pagar solo Mora (siempre que haya mora menor al balance total)
+      if (hasMora && multas < balance) {
+        raw.push({
           label: 'Pagar solo Mora',
           amount: multas,
           moraAmount: multas,
           badge: 'MORA',
-          highlight: false
+          priority: 2
         });
       }
 
-      const balanceSinMora = Math.max(0, balance - multas);
+      // 3. 1 Cuota + Mora (clave en gota a gota cuando debe varias cuotas o mora residual)
+      const oneCuotaPlusMora = Math.min(cuota + multas, balance);
       const cuotasMonto = hasOverdue ? Math.min(cuotasAtrasadas * cuota, balanceSinMora) : 0;
       const alDiaAmount = Math.min(cuotasMonto + multas, balance);
-      const isSameAsLiquidacion = balance > cuota && alDiaAmount >= balance;
+      const alDiaEqualsLiquidacion = alDiaAmount >= balance;
 
-      if (hasOverdue || hasMora) {
-        // Skip if same amount as "1 Cuota" (only 1 overdue, no mora) or same as "Liquidación Total"
-        const isSameAsOneCuota = alDiaAmount === Math.min(cuota, balance) && !hasMora;
-
-        if (!isSameAsOneCuota && !isSameAsLiquidacion) {
-          let label: string;
-          if (hasOverdue && hasMora) {
-            label = cuotasAtrasadas > 1
-              ? `Poner al Día (${cuotasAtrasadas} cuotas + mora)`
-              : 'Poner al Día (1 cuota + mora)';
-          } else if (hasOverdue) {
-            label = `${cuotasAtrasadas} Cuotas al Día`;
-          } else {
-            label = 'Saldar Mora';
-          }
-
-          presets.push({
-            label,
-            amount: alDiaAmount,
-            moraAmount: hasMora ? multas : 0,
-            ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
-            highlight: true
-          });
-        }
+      if (hasMora && cuota > 0 && balanceSinMora > 0 && oneCuotaPlusMora < balance) {
+        raw.push({
+          label: '1 Cuota + Mora',
+          amount: oneCuotaPlusMora,
+          moraAmount: multas,
+          badge: 'INCLUYE MORA',
+          highlight: cuotasAtrasadas <= 1 || alDiaEqualsLiquidacion,
+          priority: 3
+        });
       }
 
-      // 3. Liquidación Total — balance already includes mora (backend formula)
-      if (balance > cuota) {
-        presets.push({
+      // 4. Poner al Día (cuando >= 2 cuotas atrasadas y es menor a Liquidación Total)
+      if ((hasOverdue && cuotasAtrasadas >= 2) && !alDiaEqualsLiquidacion && alDiaAmount > 0) {
+        raw.push({
+          label: hasMora ? `Poner al Día (${cuotasAtrasadas} cuotas + mora)` : `${cuotasAtrasadas} Cuotas al Día`,
+          amount: alDiaAmount,
+          moraAmount: hasMora ? multas : 0,
+          ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
+          highlight: true,
+          priority: 4
+        });
+      }
+
+      // 5. Liquidación Total (siempre presente si balance > 0)
+      if (balance > 0) {
+        raw.push({
           label: 'Liquidación Total',
           amount: balance,
           moraAmount: hasMora ? multas : 0,
           ...(hasMora ? { badge: 'INCLUYE MORA' } : {}),
-          highlight: isSameAsLiquidacion
+          highlight: balance <= cuota || (hasOverdue && alDiaEqualsLiquidacion && (!hasMora || oneCuotaPlusMora >= balance)),
+          priority: 5
         });
       }
     }
 
-    return presets;
+    // Deduplicar por (amount, tipoPago) conservando el de mayor prioridad semántica
+    const bestByKey = new Map<string, PresetItem>();
+    for (const item of raw) {
+      if (item.amount <= 0) continue;
+      const key = `${item.amount}_${item.tipoPago || 'DEFAULT'}`;
+      const existing = bestByKey.get(key);
+      if (!existing || item.priority > existing.priority) {
+        bestByKey.set(key, item);
+      }
+    }
+
+    return raw
+      .filter(item => {
+        const key = `${item.amount}_${item.tipoPago || 'DEFAULT'}`;
+        return bestByKey.get(key) === item;
+      })
+      .map(({ priority: _p, ...preset }) => preset);
   }
 
   openAbonoModal(loan: Loan) {

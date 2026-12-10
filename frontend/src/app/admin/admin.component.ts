@@ -232,13 +232,22 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
           <!-- Skeleton Loader List for Tenants -->
           <div *ngIf="loadingTenants()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div *ngFor="let item of [1, 2, 3]" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 space-y-3 animate-pulse">
-              <div class="flex items-center justify-between">
-                <div class="h-4 w-28 bg-industrial-surface rounded"></div>
-                <div class="h-3 w-16 bg-industrial-surface/60 rounded"></div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1.5">
+                  <div class="h-4 w-32 bg-industrial-surface rounded"></div>
+                  <div class="h-3 w-20 bg-industrial-surface/60 rounded"></div>
+                </div>
+                <div class="h-5 w-16 bg-industrial-surface rounded-full"></div>
               </div>
-              <div class="h-3 w-20 bg-industrial-surface/40 rounded"></div>
+              <div class="flex gap-1.5">
+                <div class="h-5 w-16 bg-industrial-surface/70 rounded"></div>
+                <div class="h-5 w-24 bg-industrial-surface/50 rounded"></div>
+              </div>
               <div class="h-10 w-full bg-industrial-surface/50 rounded-xl"></div>
-              <div class="h-8 w-full bg-industrial-surface/60 rounded-lg"></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="h-8 bg-industrial-surface/60 rounded"></div>
+                <div class="h-8 bg-industrial-surface rounded"></div>
+              </div>
             </div>
           </div>
 

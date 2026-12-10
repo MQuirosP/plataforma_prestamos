@@ -102,9 +102,13 @@ import { ToastService } from '../services/toast.service';
                    <input type="file" #fileInput multiple (change)="onFileSelected($event)" accept="image/*" capture="environment" class="hidden">
                 </div>
                 
-                <div *ngIf="uploading()" class="mb-3 bg-industrial-surface rounded-lg p-3 border border-industrial-border text-center">
-                   <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-caterpillar mx-auto mb-1.5"></div>
-                   <p class="text-[9px] text-industrial-muted uppercase font-mono">Subiendo foto(s)...</p>
+                <div *ngIf="uploading()" class="mb-3 grid grid-cols-2 gap-3">
+                   <div class="rounded-lg border border-industrial-border bg-industrial-surface h-24 animate-pulse flex flex-col justify-end p-2">
+                     <div class="h-2.5 w-16 bg-industrial-dark rounded"></div>
+                   </div>
+                   <div class="rounded-lg border border-industrial-border/50 bg-industrial-surface/50 h-24 animate-pulse flex flex-col justify-end p-2">
+                     <div class="h-2.5 w-12 bg-industrial-dark/70 rounded"></div>
+                   </div>
                 </div>
 
                 <div *ngIf="!client.documents || client.documents.length === 0" class="text-center py-4 border border-dashed border-industrial-border rounded-lg">

@@ -18,29 +18,30 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
       <div class="bg-industrial-dark border border-industrial-border rounded-2xl p-5 space-y-4 shadow-2xl relative overflow-hidden mb-6">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-caterpillar via-industrial-black to-caterpillar bg-[length:30px_6px]"></div>
         
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2 pb-3 border-b border-industrial-border/60">
+        <div class="flex flex-col gap-3 pt-2 pb-3 border-b border-industrial-border/60">
+          <div class="flex items-center justify-between gap-3">
             <div>
               <h1 class="text-lg font-bold text-white leading-tight tracking-tight uppercase">GESTIÓN DE EQUIPO</h1>
               <p class="text-[10px] text-caterpillar uppercase tracking-wider font-mono">COBRADORES Y ASIGNACIONES</p>
             </div>
-            
-            <div class="flex items-center gap-2">
-              <button (click)="openLiquidacionesModal()"
-                      class="bg-industrial-surface border border-industrial-border hover:border-emerald-500/40 text-emerald-400 text-[10px] font-bold py-2 px-3 rounded-lg transition duration-150 uppercase tracking-wider whitespace-nowrap">
-                Liquidaciones
-              </button>
-              <button (click)="openAddModal()" 
-                      class="hidden md:flex bg-caterpillar hover:bg-caterpillar-dark text-industrial-black px-3.5 py-2 rounded-lg font-bold transition duration-150 shadow-md items-center gap-1.5 text-xs whitespace-nowrap">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                </svg>
-                <span class="font-black uppercase tracking-tight">Agregar</span>
-              </button>
-              <button type="button" (click)="goBack.emit()"
-                      class="bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-[10px] font-bold py-2 px-4 rounded-lg transition duration-150 uppercase tracking-wider whitespace-nowrap">
-                Cerrar y volver
-              </button>
-            </div>
+            <button type="button" (click)="goBack.emit()"
+                    class="bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-white hover:text-caterpillar text-[10px] font-bold py-2 px-4 rounded-lg transition duration-150 uppercase tracking-wider whitespace-nowrap shrink-0">
+              Cerrar y volver
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button (click)="openLiquidacionesModal()"
+                    class="flex-1 md:flex-none bg-industrial-surface border border-industrial-border hover:border-emerald-500/40 text-emerald-400 text-[10px] font-bold py-2 px-3.5 rounded-lg transition duration-150 uppercase tracking-wider whitespace-nowrap">
+              Liquidaciones
+            </button>
+            <button (click)="openAddModal()" 
+                    class="hidden md:flex bg-caterpillar hover:bg-caterpillar-dark text-industrial-black px-3.5 py-2 rounded-lg font-bold transition duration-150 shadow-md items-center gap-1.5 text-xs whitespace-nowrap">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+              </svg>
+              <span class="font-black uppercase tracking-tight">Agregar</span>
+            </button>
+          </div>
         </div>
 
         <!-- Header status card -->
@@ -60,16 +61,28 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
         <!-- Premium Skeleton Loader List (Show while loading team) -->
         <div *ngIf="loadingTeam()" class="space-y-3">
           <div *ngFor="let item of [1, 2]" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 space-y-3 animate-pulse">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <div class="space-y-2">
                 <div class="h-4 w-36 bg-industrial-surface rounded-md"></div>
                 <div class="h-3 w-20 bg-industrial-surface/60 rounded-md"></div>
               </div>
-              <div class="h-8 w-24 bg-industrial-surface rounded-lg"></div>
+              <div class="flex gap-1.5">
+                <div class="h-8 w-20 bg-industrial-surface rounded-lg"></div>
+                <div class="h-8 w-24 bg-industrial-surface rounded-lg"></div>
+              </div>
             </div>
-            <div class="pt-2 border-t border-industrial-border/60 flex items-center gap-2">
-              <div class="h-3 w-28 bg-industrial-surface/40 rounded-md"></div>
+            <div class="bg-industrial-surface/60 border border-industrial-border/70 rounded-lg p-3 space-y-2">
+              <div class="flex justify-between">
+                <div class="h-3 w-32 bg-industrial-dark rounded"></div>
+                <div class="h-4 w-16 bg-industrial-dark rounded"></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="h-9 bg-industrial-dark/80 rounded"></div>
+                <div class="h-9 bg-industrial-dark/80 rounded"></div>
+                <div class="h-9 bg-industrial-dark/80 rounded"></div>
+              </div>
             </div>
+            <div class="h-3 w-28 bg-industrial-surface/40 rounded-md"></div>
           </div>
         </div>
 
@@ -393,7 +406,18 @@ import { formatEventType } from '../shared/audit-log-list/audit-log-list.compone
               </button>
             </div>
             <div class="max-h-80 overflow-y-auto space-y-2 pr-1">
-              <div *ngIf="loadingLiquidaciones()" class="text-center py-8 text-xs text-industrial-muted">Cargando historial...</div>
+              <div *ngIf="loadingLiquidaciones()" class="space-y-2">
+                <div *ngFor="let item of [1, 2, 3]" class="bg-industrial-surface border border-industrial-border p-3 rounded-lg space-y-2 animate-pulse">
+                  <div class="flex items-center justify-between">
+                    <div class="h-3.5 w-32 bg-industrial-dark rounded"></div>
+                    <div class="h-3 w-24 bg-industrial-dark/80 rounded"></div>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div class="h-3 w-44 bg-industrial-dark/70 rounded"></div>
+                    <div class="h-3.5 w-14 bg-industrial-dark rounded"></div>
+                  </div>
+                </div>
+              </div>
               <div *ngIf="!loadingLiquidaciones() && liquidaciones().length === 0" class="text-center py-8 text-xs text-industrial-muted border border-dashed border-industrial-border/60 rounded-lg">
                 No hay liquidaciones registradas todavía.
               </div>
@@ -536,6 +560,7 @@ export class TeamManagementComponent implements OnInit {
     try {
       this.toastService.success(`Iniciando suplantación de ${cobrador.nombre}...`);
       await this.adminService.impersonateCobrador(cobrador.id);
+      this.goBack.emit();
     } catch (err) {
       this.toastService.error('Error al suplantar al cobrador');
     }

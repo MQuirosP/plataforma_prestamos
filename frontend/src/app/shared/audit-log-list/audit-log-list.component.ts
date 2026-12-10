@@ -15,9 +15,16 @@ export interface AuditLogEntry {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <!-- Loading state -->
-    <div *ngIf="loading" class="text-center py-8">
-      <span class="text-caterpillar text-xs font-mono animate-pulse">Cargando registros...</span>
+    <!-- Skeleton Loader (matches audit log cards) -->
+    <div *ngIf="loading" class="space-y-2.5">
+      <div *ngFor="let item of [1, 2, 3, 4]" class="bg-industrial-surface border border-industrial-border rounded-lg p-3 space-y-2 animate-pulse">
+        <div class="flex justify-between items-center gap-2">
+          <div class="h-3.5 w-28 bg-industrial-dark rounded"></div>
+          <div class="h-3 w-20 bg-industrial-dark/80 rounded"></div>
+        </div>
+        <div class="h-3 w-full bg-industrial-dark/70 rounded"></div>
+        <div class="h-3 w-2/3 bg-industrial-dark/50 rounded"></div>
+      </div>
     </div>
 
     <ng-container *ngIf="!loading">
