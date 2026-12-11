@@ -1464,7 +1464,7 @@ export class DashboardComponent implements OnInit {
         escape(l.client?.numeroIdentificacion || ''),
         escape(l.modalidad || 'TRADICIONAL'),
         escape(l.frecuenciaPago || 'SEMANAL'),
-        escape(l.estado),
+        escape(l.estado === LoanStatus.PAID ? 'CANCELADO' : l.estado === LoanStatus.ACTIVE ? 'ACTIVO' : l.estado),
         Number(l.montoOriginal || 0),
         Number(l.totalAPagar || 0),
         Number(l.cuotaSemanal || 0),

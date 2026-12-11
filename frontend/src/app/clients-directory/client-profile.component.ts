@@ -162,20 +162,20 @@ import { applyIdInputMask, formatIdentificationNumber } from '../utils/id-utils'
               <div class="flex justify-between items-start mb-2">
                  <div>
                     <span class="text-[9px] uppercase font-mono text-industrial-muted mb-0.5 block">ID: {{ loan.id.split('-')[0] }}</span>
-                    <span class="text-base font-black text-white">₡{{ loan.montoOriginal | number }}</span>
+                    <span class="text-base font-black text-white">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ loan.montoOriginal | number }}</span>
                  </div>
                  <div class="px-2 py-0.5 rounded text-[9px] font-black uppercase font-mono"
                       [ngClass]="{
                         'bg-caterpillar/10 text-caterpillar border border-caterpillar/30': loan.estado === LoanStatus.ACTIVE,
                         'bg-semantic-green/10 text-semantic-green border border-semantic-green/30': loan.estado === LoanStatus.PAID
                       }">
-                   {{ loan.estado }}
+                   {{ getLoanStatusLabel(loan.estado) }}
                  </div>
               </div>
               <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-industrial-border/30">
                  <div>
                     <span class="text-[9px] uppercase font-mono text-industrial-muted block">A Pagar</span>
-                    <span class="text-xs text-white font-mono font-bold">₡{{ loan.totalAPagar | number }}</span>
+                    <span class="text-xs text-white font-mono font-bold">{{ loanService.settings()?.monedaSimbolo || '₡' }}{{ loan.totalAPagar | number }}</span>
                  </div>
                  <div>
                     <span class="text-[9px] uppercase font-mono text-industrial-muted block">Inicio</span>
@@ -355,6 +355,12 @@ export class ClientProfileComponent implements OnInit {
     } catch (err: any) {
       this.toastService.error(err.error?.error || err.message || 'Error al eliminar documento');
     }
+  }
+
+  getLoanStatusLabel(estado: LoanStatus | string): string {
+    if (estado === LoanStatus.PAID) return 'CANCELADO';
+    if (estado === LoanStatus.ACTIVE) return 'ACTIVO';
+    return String(estado || '');
   }
 
   openPreview(url: string) {
