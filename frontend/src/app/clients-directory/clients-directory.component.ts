@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClientService } from '../services/client.service';
 import { LoanService, Client } from '../services/loan.service';
+import { formatIdentificationNumber } from '../utils/id-utils';
 
 @Component({
   selector: 'app-clients-directory',
@@ -88,12 +89,12 @@ import { LoanService, Client } from '../services/loan.service';
               </p>
             </div>
             <!-- Indicator for Docs -->
-            <div class="flex items-center gap-1.5 bg-industrial-surface border border-industrial-border px-2.5 py-1.5 rounded-lg shrink-0">
+            <div title="Documentos adjuntos en el expediente" class="flex items-center gap-1.5 bg-industrial-surface border border-industrial-border px-2.5 py-1.5 rounded-lg shrink-0">
                <svg class="w-3.5 h-3.5" [ngClass]="client.documents && client.documents.length > 0 ? 'text-semantic-green' : 'text-industrial-muted'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                </svg>
                <span class="text-xs font-mono font-bold" [ngClass]="client.documents && client.documents.length > 0 ? 'text-white' : 'text-industrial-muted'">
-                 {{ client.documents?.length || 0 }}
+                 {{ client.documents?.length || 0 }} {{ (client.documents?.length || 0) === 1 ? 'doc' : 'docs' }}
                </span>
             </div>
           </div>
@@ -101,7 +102,7 @@ import { LoanService, Client } from '../services/loan.service';
           <div class="mt-auto pt-4 border-t border-industrial-border/50 grid grid-cols-2 gap-3">
              <div class="flex flex-col">
                 <span class="text-[10px] uppercase font-mono text-industrial-muted mb-0.5">ID / Cédula</span>
-                <span class="text-xs font-mono text-white truncate">{{ client.numeroIdentificacion || 'NO REGISTRADA' }}</span>
+                <span class="text-xs font-mono text-white truncate">{{ formatClientId(client) }}</span>
              </div>
              <div class="flex flex-col items-end">
                 <span class="text-[10px] uppercase font-mono text-industrial-muted mb-0.5">Préstamos</span>
@@ -142,6 +143,11 @@ export class ClientsDirectoryComponent implements OnInit {
   ngOnInit() {
     const hasCached = this.clientService.clients().length > 0;
     void this.clientService.loadClients(hasCached);
+  }
+
+  formatClientId(client: Client): string {
+    if (!client.numeroIdentificacion) return 'NO REGISTRADA';
+    return formatIdentificationNumber(client.numeroIdentificacion, client.tipoIdentificacion || 'CEDULA_NACIONAL');
   }
 
   getLoanCount(clientId: string): number {

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LoanService, Role, FineFrequency, TipoIdentificacion } from '../services/loan.service';
 import { ClientService } from '../services/client.service';
 import { ToastService } from '../services/toast.service';
+import { applyIdInputMask } from '../utils/id-utils';
 import { NumericStepperComponent } from '../shared/numeric-stepper/numeric-stepper.component';
 import { trigger, state, style, animate, transition } from '@angular/animations';
 
@@ -520,28 +521,6 @@ export class CreateLoanComponent implements OnInit {
 
   /** Auto-formatea cédula (X-XXXX-XXXX) y filtra caracteres inválidos. */
   onIdInput(event: Event, dataObj: any, field: string): void {
-    const input = event.target as HTMLInputElement;
-    const tipo: string = dataObj.tipoIdentificacion;
-
-    if (tipo === 'CEDULA_NACIONAL') {
-      let raw = input.value.replace(/\D/g, '').slice(0, 9);
-      let formatted = raw;
-      if (raw.length > 5) {
-        formatted = raw[0] + '-' + raw.slice(1, 5) + '-' + raw.slice(5);
-      } else if (raw.length > 1) {
-        formatted = raw[0] + '-' + raw.slice(1);
-      }
-      dataObj[field] = formatted;
-      input.value = formatted;
-    } else if (tipo === 'RESIDENCIA_DIMEX') {
-      const raw = input.value.replace(/\D/g, '').slice(0, 12);
-      dataObj[field] = raw;
-      input.value = raw;
-    } else if (tipo === 'PASAPORTE') {
-      const raw = input.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 20);
-      dataObj[field] = raw;
-      input.value = raw;
-    }
-    // Para OTRO: sin restricción
+    applyIdInputMask(event, dataObj, field);
   }
 }

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ClientService } from '../services/client.service';
 import { LoanService, Client, Loan, LoanStatus } from '../services/loan.service';
 import { ToastService } from '../services/toast.service';
+import { applyIdInputMask, formatIdentificationNumber } from '../utils/id-utils';
 
 @Component({
   selector: 'app-client-profile',
@@ -84,6 +85,8 @@ import { ToastService } from '../services/toast.service';
                   <div>
                     <label class="block text-[10px] text-industrial-muted uppercase font-mono mb-1">Nº Documento</label>
                     <input type="text" [(ngModel)]="editData.numeroIdentificacion" name="numeroIdentificacion"
+                           (input)="onIdInput($event)"
+                           [attr.inputmode]="editData.tipoIdentificacion === 'PASAPORTE' || editData.tipoIdentificacion === 'OTRO' ? 'text' : 'numeric'"
                            class="w-full bg-industrial-surface border border-industrial-border rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-caterpillar transition-colors font-mono tracking-wide">
                   </div>
                 </div>
@@ -255,17 +258,22 @@ export class ClientProfileComponent implements OnInit {
   };
 
   ngOnInit() {
+    const tipo = this.client.tipoIdentificacion || 'CEDULA_NACIONAL';
     this.editData = {
       nombre: this.client.nombre,
       telefono: this.client.telefono,
-      tipoIdentificacion: this.client.tipoIdentificacion || 'CEDULA_NACIONAL',
-      numeroIdentificacion: this.client.numeroIdentificacion || ''
+      tipoIdentificacion: tipo,
+      numeroIdentificacion: formatIdentificationNumber(this.client.numeroIdentificacion || '', tipo)
     };
     
     // Load historical loans for this client
     this.clientLoans = this.loanService.loans()
       .filter(l => l.clientId === this.client.id)
       .sort((a, b) => new Date(b.fechaInicio).getTime() - new Date(a.fechaInicio).getTime());
+  }
+
+  onIdInput(event: Event): void {
+    applyIdInputMask(event, this.editData, 'numeroIdentificacion');
   }
 
   async saveProfile(event: Event) {
@@ -276,11 +284,14 @@ export class ClientProfileComponent implements OnInit {
     }
     this.saving.set(true);
     try {
+      const formattedId = this.editData.numeroIdentificacion
+        ? formatIdentificationNumber(this.editData.numeroIdentificacion, this.editData.tipoIdentificacion)
+        : null;
       const updatedClient = await this.clientService.updateClient(this.client.id, {
         nombre: this.editData.nombre,
         telefono: this.editData.telefono,
         tipoIdentificacion: (this.editData.tipoIdentificacion as any) || null,
-        numeroIdentificacion: this.editData.numeroIdentificacion || null
+        numeroIdentificacion: formattedId
       });
       // Actualizar la referencia local para la vista actual
       this.client = { ...this.client, ...updatedClient };
