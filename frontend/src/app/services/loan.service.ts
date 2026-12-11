@@ -128,6 +128,7 @@ export interface BusinessSettings {
   timezone: string;
   nombreNegocio: string;
   plantillaWhatsapp: string;
+  plantillaWhatsappMora?: string | null;
   gananciaPorcentaje: number;
   diasMinimosPrimerCobro?: number;
   modalidadPredeterminada?: LoanModalidad;

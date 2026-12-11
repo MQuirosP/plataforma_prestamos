@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "BusinessSettings" ADD COLUMN IF NOT EXISTS "plantillaWhatsappMora" TEXT DEFAULT 'Hola {cliente}, te escribo para recordarte que tu préstamo presenta atraso y tiene un saldo pendiente de {moneda}{saldo} (incluye {moneda}{mora} de mora acumulada). Tu cuota programada es de {moneda}{cuota} (cuota + mora: {moneda}{cuota_mas_mora}). Favor regularizar a la brevedad. ¡Gracias!';

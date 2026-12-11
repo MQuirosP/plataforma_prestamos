@@ -31,8 +31,12 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
           <!-- Form Title Inside Card (No back button) -->
           <div class="pt-2 pb-3 border-b border-industrial-border/60">
-            <h1 class="text-lg font-bold text-white leading-tight tracking-tight uppercase">NUEVO PRÉSTAMO</h1>
-            <p class="text-[10px] text-caterpillar uppercase tracking-wider font-mono">REGISTRAR EN SISTEMA</p>
+            <h1 class="text-lg font-bold text-white leading-tight tracking-tight uppercase">
+              {{ sourceLoan ? 'RENOVAR PRÉSTAMO' : 'NUEVO PRÉSTAMO' }}
+            </h1>
+            <p class="text-[10px] text-caterpillar uppercase tracking-wider font-mono">
+              {{ sourceLoan ? 'RENOVACIÓN PARA CLIENTE EXISTENTE' : 'REGISTRAR EN SISTEMA' }}
+            </p>
           </div>
 
           <form (submit)="onCreateLoan($event)" class="space-y-4">
@@ -44,8 +48,9 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                   <input type="radio" name="clientMode" [(ngModel)]="clientMode" value="existing" class="text-caterpillar focus:ring-caterpillar bg-industrial-surface border-industrial-border">
                   <span class="text-sm text-white">Cliente Existente</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="clientMode" [(ngModel)]="clientMode" value="new" class="text-caterpillar focus:ring-caterpillar bg-industrial-surface border-industrial-border">
+                <label class="flex items-center gap-2"
+                       [ngClass]="sourceLoan ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'">
+                  <input type="radio" name="clientMode" [(ngModel)]="clientMode" value="new" [disabled]="!!sourceLoan" class="text-caterpillar focus:ring-caterpillar bg-industrial-surface border-industrial-border">
                   <span class="text-sm text-white">Nuevo Cliente</span>
                 </label>
               </div>
@@ -54,9 +59,12 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
               <div *ngIf="clientMode === 'existing'" @expandCollapse>
                 <label class="block text-xs text-industrial-muted uppercase font-mono mb-1">Seleccionar Cliente</label>
                 <div *ngIf="clientService.loading()" class="h-11 w-full bg-industrial-surface border border-industrial-border rounded-lg animate-pulse"></div>
-                <div *ngIf="!clientService.loading()" class="group relative flex items-stretch rounded-lg overflow-hidden border border-industrial-border focus-within:border-caterpillar transition-colors duration-150 bg-industrial-surface">
-                  <select [(ngModel)]="newLoanData.clientId" name="clientId"
-                          class="w-full bg-transparent text-white text-sm px-3 py-3 pr-12 focus:outline-none appearance-none cursor-pointer">
+                <div *ngIf="!clientService.loading()"
+                     [class.opacity-75]="!!sourceLoan"
+                     class="group relative flex items-stretch rounded-lg overflow-hidden border border-industrial-border focus-within:border-caterpillar transition-colors duration-150 bg-industrial-surface">
+                  <select [(ngModel)]="newLoanData.clientId" name="clientId" [disabled]="!!sourceLoan"
+                          [ngClass]="sourceLoan ? 'cursor-not-allowed' : 'cursor-pointer'"
+                          class="w-full bg-transparent text-white text-sm px-3 py-3 pr-12 focus:outline-none appearance-none">
                     <option value="" disabled>Seleccione un cliente...</option>
                     <option *ngFor="let client of clientService.clients()" [value]="client.id">
                       {{ client.nombre }} - {{ client.telefono }}

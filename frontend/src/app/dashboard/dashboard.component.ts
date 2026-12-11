@@ -1610,8 +1610,6 @@ export class DashboardComponent implements OnInit {
   sendWhatsappReminder(loan: Loan) {
     const settings = this.loanService.settings();
     const moneda = settings?.monedaSimbolo || '₡';
-    const template = settings?.plantillaWhatsapp || "Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!";
-
     const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
     const saldo = Number(loan.balancePendiente || 0);
     const cuota = Number(loan.cuotaSemanal || 0);
@@ -1619,7 +1617,11 @@ export class DashboardComponent implements OnInit {
     const saldoSinMora = Math.max(0, saldo - mora);
     const cuotaMasMora = cuota + mora;
 
-    let formattedMsg = template
+    const standardTemplate = settings?.plantillaWhatsapp || "Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!";
+    const defaultMoraTemplate = "Hola {cliente}, te escribo para recordarte que tu préstamo presenta atraso y tiene un saldo pendiente de {moneda}{saldo} (incluye {moneda}{mora} de mora acumulada). Tu cuota programada es de {moneda}{cuota} (cuota + mora: {moneda}{cuota_mas_mora}). Favor regularizar a la brevedad. ¡Gracias!";
+    const activeTemplate = mora > 0 ? (settings?.plantillaWhatsappMora?.trim() || defaultMoraTemplate) : standardTemplate;
+
+    let formattedMsg = activeTemplate
       .replace(/\{cliente\}/g, loan.clienteNombre)
       .replace(/\{saldo\}/g, fmt(saldo))
       .replace(/\{cuota\}/g, fmt(cuota))
@@ -1628,7 +1630,8 @@ export class DashboardComponent implements OnInit {
       .replace(/\{cuota_mas_mora\}/g, fmt(cuotaMasMora))
       .replace(/\{moneda\}/g, moneda);
 
-    if (mora > 0 && !template.includes('{mora}')) {
+    const hasMoraVars = activeTemplate.includes('{mora}') || activeTemplate.includes('{cuota_mas_mora}') || activeTemplate.includes('{saldo_sin_mora}');
+    if (mora > 0 && !hasMoraVars) {
       formattedMsg += ` (Incluye ${moneda}${fmt(mora)} de mora acumulada; cuota + mora: ${moneda}${fmt(cuotaMasMora)})`;
     }
 

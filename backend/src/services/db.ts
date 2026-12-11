@@ -136,6 +136,7 @@ export interface MemoryBusinessSettings {
   nombreNegocio: string;
 
   plantillaWhatsapp: string;
+  plantillaWhatsappMora?: string | null;
   gananciaPorcentaje: number;
   diasMinimosPrimerCobro: number;
   modalidadPredeterminada?: 'TRADICIONAL' | 'ALQUILER';
@@ -228,6 +229,7 @@ class InMemoryStore {
       monedaCodigo: 'CRC',
       nombreNegocio: 'CAT-LOAN Admin',
       plantillaWhatsapp: 'Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!',
+      plantillaWhatsappMora: 'Hola {cliente}, te escribo para recordarte que tu préstamo presenta atraso y tiene un saldo pendiente de {moneda}{saldo} (incluye {moneda}{mora} de mora acumulada). Tu cuota programada es de {moneda}{cuota} (cuota + mora: {moneda}{cuota_mas_mora}). Favor regularizar a la brevedad. ¡Gracias!',
       gananciaPorcentaje: 50,
       diasMinimosPrimerCobro: 3,
       modalidadPredeterminada: 'TRADICIONAL'

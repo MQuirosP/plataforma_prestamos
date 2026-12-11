@@ -4,10 +4,14 @@ import { prisma, isUsingMemoryStore, inMemoryStore } from '../services/db';
 import { sanitizeString, sanitizePhone, validatePositiveNumber, validateIntegerRange } from '../services/validation';
 import { logActivity } from '../services/auditLogger';
 
+const DEFAULT_WHATSAPP_MORA_TEMPLATE =
+  'Hola {cliente}, te escribo para recordarte que tu préstamo presenta atraso y tiene un saldo pendiente de {moneda}{saldo} (incluye {moneda}{mora} de mora acumulada). Tu cuota programada es de {moneda}{cuota} (cuota + mora: {moneda}{cuota_mas_mora}). Favor regularizar a la brevedad. ¡Gracias!';
+
 export async function getSettings(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const userId = req.user?.id || 'mock-lender-id-123';
 
   if (isUsingMemoryStore()) {
+    const user = inMemoryStore.users.find(u => u.id === userId);
     let settings = inMemoryStore.settings.find(s => s.userId === userId);
     if (!settings) {
       settings = {
@@ -15,23 +19,26 @@ export async function getSettings(req: AuthenticatedRequest, res: Response, next
         userId,
         monedaSimbolo: '₡',
         monedaCodigo: 'CRC',
-        nombreNegocio: 'CAT-LOAN Credit',
+        nombreNegocio: user?.nombre || 'CAT-LOAN Credit',
         plantillaWhatsapp: 'Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!',
+        plantillaWhatsappMora: DEFAULT_WHATSAPP_MORA_TEMPLATE,
         gananciaPorcentaje: 50,
         diasMinimosPrimerCobro: 3,
         modalidadPredeterminada: 'TRADICIONAL'
       };
       inMemoryStore.settings.push(settings);
     }
-    
-    const user = inMemoryStore.users.find(u => u.id === userId);
+
     return res.json({
       ...settings,
+      nombreNegocio: (settings.nombreNegocio === 'CAT-LOAN Credit' && user?.nombre) ? user.nombre : settings.nombreNegocio,
+      plantillaWhatsappMora: settings.plantillaWhatsappMora || DEFAULT_WHATSAPP_MORA_TEMPLATE,
       telefono: user?.telefono || ''
     });
   }
 
   try {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
     let settings = await prisma.businessSettings.findUnique({
       where: { userId }
     });
@@ -42,17 +49,17 @@ export async function getSettings(req: AuthenticatedRequest, res: Response, next
           userId,
           monedaSimbolo: '₡',
           monedaCodigo: 'CRC',
-          nombreNegocio: 'CAT-LOAN Credit',
+          nombreNegocio: user?.nombre || 'CAT-LOAN Credit',
           gananciaPorcentaje: 50,
           modalidadPredeterminada: 'TRADICIONAL'
         }
       });
     }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-
     return res.json({
       ...settings,
+      nombreNegocio: (settings.nombreNegocio === 'CAT-LOAN Credit' && user?.nombre) ? user.nombre : settings.nombreNegocio,
+      plantillaWhatsappMora: settings.plantillaWhatsappMora || DEFAULT_WHATSAPP_MORA_TEMPLATE,
       telefono: user?.telefono || ''
     });
   } catch (err: any) { next(err); }
@@ -60,12 +67,13 @@ export async function getSettings(req: AuthenticatedRequest, res: Response, next
 
 export async function updateSettings(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const userId = req.user?.id || 'mock-lender-id-123';
-  const { monedaSimbolo, monedaCodigo, nombreNegocio, plantillaWhatsapp, gananciaPorcentaje, diasMinimosPrimerCobro, telefono, modalidadPredeterminada } = req.body;
+  const { monedaSimbolo, monedaCodigo, nombreNegocio, plantillaWhatsapp, plantillaWhatsappMora, gananciaPorcentaje, diasMinimosPrimerCobro, telefono, modalidadPredeterminada } = req.body;
 
   const cleanSimbolo = sanitizeString(monedaSimbolo, 10) || '₡';
   const cleanCodigo = sanitizeString(monedaCodigo, 10) || 'CRC';
   const cleanNombre = sanitizeString(nombreNegocio, 100) || 'CAT-LOAN Credit';
-  const cleanPlantilla = sanitizeString(plantillaWhatsapp, 500) || 'Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!';
+  const cleanPlantilla = sanitizeString(plantillaWhatsapp, 600) || 'Hola {cliente}, te escribo para recordarte que tu balance pendiente es de {moneda}{saldo}. Tu cuota programada es de {moneda}{cuota}. Favor de enviar el abono a la brevedad. ¡Gracias!';
+  const cleanPlantillaMora = plantillaWhatsappMora ? sanitizeString(plantillaWhatsappMora, 600) || DEFAULT_WHATSAPP_MORA_TEMPLATE : DEFAULT_WHATSAPP_MORA_TEMPLATE;
   const cleanTelefono = telefono ? sanitizePhone(telefono) : undefined;
   const cleanModalidad = (modalidadPredeterminada === 'ALQUILER') ? 'ALQUILER' : 'TRADICIONAL';
 
@@ -85,6 +93,7 @@ export async function updateSettings(req: AuthenticatedRequest, res: Response, n
         monedaCodigo: cleanCodigo,
         nombreNegocio: cleanNombre,
         plantillaWhatsapp: cleanPlantilla,
+        plantillaWhatsappMora: cleanPlantillaMora,
         gananciaPorcentaje: parsedGanancia,
         diasMinimosPrimerCobro: parsedDiasMinimos,
         modalidadPredeterminada: cleanModalidad
@@ -95,6 +104,7 @@ export async function updateSettings(req: AuthenticatedRequest, res: Response, n
       settings.monedaCodigo = cleanCodigo;
       settings.nombreNegocio = cleanNombre;
       settings.plantillaWhatsapp = cleanPlantilla;
+      settings.plantillaWhatsappMora = cleanPlantillaMora;
       settings.gananciaPorcentaje = parsedGanancia;
       settings.diasMinimosPrimerCobro = parsedDiasMinimos;
       settings.modalidadPredeterminada = cleanModalidad;
@@ -120,6 +130,7 @@ export async function updateSettings(req: AuthenticatedRequest, res: Response, n
           monedaCodigo: cleanCodigo,
           nombreNegocio: cleanNombre,
           plantillaWhatsapp: cleanPlantilla,
+          plantillaWhatsappMora: cleanPlantillaMora,
           gananciaPorcentaje: parsedGanancia,
           diasMinimosPrimerCobro: parsedDiasMinimos,
           modalidadPredeterminada: cleanModalidad
@@ -130,6 +141,7 @@ export async function updateSettings(req: AuthenticatedRequest, res: Response, n
           monedaCodigo: cleanCodigo,
           nombreNegocio: cleanNombre,
           plantillaWhatsapp: cleanPlantilla,
+          plantillaWhatsappMora: cleanPlantillaMora,
           gananciaPorcentaje: parsedGanancia,
           diasMinimosPrimerCobro: parsedDiasMinimos,
           modalidadPredeterminada: cleanModalidad
