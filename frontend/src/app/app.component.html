@@ -31,7 +31,7 @@
   <app-header *ngIf="loanService.currentUser()?.rol !== Role.ADMIN"
               [currentScreen]="currentScreen()"
               (goHome)="currentScreen.set('dashboard')"
-              (openCreateModal)="currentScreen.set('create-loan')"
+              (openCreateModal)="openCreateLoanScreen()"
               (openSettings)="currentScreen.set('settings')">
   </app-header>
 
@@ -51,7 +51,7 @@
         <app-expired *ngIf="loanService.isExpired()"></app-expired>
         <ng-container *ngIf="!loanService.isExpired()">
           <app-settings *ngIf="currentScreen() === 'settings'" (goBack)="currentScreen.set('dashboard')"></app-settings>
-          <app-create-loan *ngIf="currentScreen() === 'create-loan'" (goBack)="currentScreen.set('dashboard')"></app-create-loan>
+          <app-create-loan *ngIf="currentScreen() === 'create-loan'" [sourceLoan]="selectedLoanForRenew()" (goBack)="selectedLoanForRenew.set(null); currentScreen.set('dashboard')"></app-create-loan>
           <app-team-management *ngIf="currentScreen() === 'team-management'" (goBack)="currentScreen.set('dashboard')"></app-team-management>
           <app-edit-loan *ngIf="currentScreen() === 'edit-loan' && selectedLoanForEdit()" 
                          [loan]="selectedLoanForEdit()!" 
@@ -72,7 +72,7 @@
           </app-client-profile>
           <app-dashboard *ngIf="currentScreen() === 'dashboard'" 
                          (openSettings)="currentScreen.set('settings')" 
-                         (openCreateLoan)="currentScreen.set('create-loan')"
+                         (openCreateLoan)="openCreateLoanScreen($event)"
                          (openTeamManagement)="currentScreen.set('team-management')"
                          (openClientsDirectory)="currentScreen.set('clients-directory')"
                          (openEditLoan)="openEditLoanScreen($event)"

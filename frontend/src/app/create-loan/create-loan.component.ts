@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, signal, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, inject, signal, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LoanService, Role, FineFrequency, TipoIdentificacion } from '../services/loan.service';
+import { LoanService, Loan, Role, FineFrequency, TipoIdentificacion } from '../services/loan.service';
 import { ClientService } from '../services/client.service';
 import { ToastService } from '../services/toast.service';
 import { applyIdInputMask } from '../utils/id-utils';
@@ -290,6 +290,7 @@ export class CreateLoanComponent implements OnInit {
   clientService = inject(ClientService);
   toastService = inject(ToastService);
 
+  @Input() sourceLoan: Loan | null = null;
   @Output() goBack = new EventEmitter<void>();
 
   clientMode: 'existing' | 'new' = 'existing';
@@ -341,9 +342,41 @@ export class CreateLoanComponent implements OnInit {
       frecuenciaPago: 'SEMANAL'
     };
 
+    if (this.sourceLoan) {
+      this.clientMode = 'existing';
+      if (this.sourceLoan.client) {
+        this.clientService.upsertClientLocal(this.sourceLoan.client);
+      }
+      const orig = Number(this.sourceLoan.montoOriginal || 0);
+      const total = Number(this.sourceLoan.totalAPagar || 0);
+      const calcPct = orig > 0 ? Math.round(((total / orig) - 1) * 10000) / 100 : (settings?.gananciaPorcentaje || 50);
+      const usePct = Number.isInteger(calcPct) && calcPct >= 0 && calcPct <= 100;
+      const hasFine = Boolean(this.sourceLoan.fineAmount && Number(this.sourceLoan.fineAmount) > 0);
+
+      this.newLoanData = {
+        clientId: this.sourceLoan.clientId || '',
+        clienteNombre: '',
+        clienteTelefono: prefix,
+        tipoIdentificacion: TipoIdentificacion.CEDULA_NACIONAL,
+        numeroIdentificacion: '',
+        montoOriginal: orig || null,
+        cuotaSemanal: Number(this.sourceLoan.cuotaSemanal || 0) || null,
+        diaCobro: Number(this.sourceLoan.diaCobro || 1),
+        porcentaje: usePct ? calcPct : (settings?.gananciaPorcentaje || 50),
+        creationMode: this.sourceLoan.modalidad === 'ALQUILER' || usePct ? 'porcentaje' : 'monto_fijo',
+        totalAPagarDirect: !usePct && this.sourceLoan.modalidad !== 'ALQUILER' ? total : null,
+        fineAmount: hasFine ? Number(this.sourceLoan.fineAmount) : null,
+        fineFrequency: this.sourceLoan.fineFrequency || FineFrequency.DAILY,
+        graceDays: Number(this.sourceLoan.graceDays || 0),
+        hasFine,
+        modalidad: this.sourceLoan.modalidad || settings?.modalidadPredeterminada || 'TRADICIONAL',
+        frecuenciaPago: this.sourceLoan.frecuenciaPago || 'SEMANAL'
+      };
+    }
+
     const hasCached = this.clientService.clients().length > 0;
     this.clientService.loadClients(hasCached).then(() => {
-      if (this.clientService.clients().length === 0) {
+      if (!this.sourceLoan && this.clientService.clients().length === 0) {
         this.clientMode = 'new';
       }
     });

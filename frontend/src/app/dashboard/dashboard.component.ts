@@ -282,7 +282,7 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                 Registrar Abono
               </button>
               <button *ngIf="loan.estado === LoanStatus.PAID && loanService.currentUser()?.rol !== Role.COBRADOR"
-                      (click)="openCreateLoan.emit()"
+                      (click)="openCreateLoan.emit(loan)"
                       class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] py-2 rounded-lg font-bold transition duration-150">
                 Renovar Préstamo
               </button>
@@ -1192,7 +1192,7 @@ export class DashboardComponent implements OnInit {
   private shareService = inject(ShareService);
 
   @Output() openSettings = new EventEmitter<void>();
-  @Output() openCreateLoan = new EventEmitter<void>();
+  @Output() openCreateLoan = new EventEmitter<Loan | void>();
   @Output() openEditLoan = new EventEmitter<Loan>();
   @Output() openTeamManagement = new EventEmitter<void>();
   @Output() openClientsDirectory = new EventEmitter<void>();

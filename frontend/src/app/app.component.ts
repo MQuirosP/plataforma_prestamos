@@ -32,8 +32,14 @@ export class AppComponent {
   adminService = inject(AdminService);
   currentScreen = signal<'dashboard' | 'settings' | 'create-loan' | 'edit-loan' | 'team-management' | 'loan-statement' | 'clients-directory' | 'client-profile'>('dashboard');
   selectedLoanForEdit = signal<Loan | null>(null);
+  selectedLoanForRenew = signal<Loan | null>(null);
   selectedLoanForStatement = signal<Loan | null>(null);
   selectedClientForProfile = signal<Client | null>(null);
+
+  openCreateLoanScreen(sourceLoan?: Loan | void) {
+    this.selectedLoanForRenew.set(sourceLoan || null);
+    this.currentScreen.set('create-loan');
+  }
 
   openEditLoanScreen(loan: Loan) {
     this.selectedLoanForEdit.set(loan);

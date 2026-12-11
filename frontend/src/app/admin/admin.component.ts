@@ -252,7 +252,7 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
           </div>
 
           <div *ngIf="!loadingTenants()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div *ngFor="let tenant of filteredTenants()" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 transition hover:border-caterpillar/30">
+            <div *ngFor="let tenant of filteredTenants()" class="bg-industrial-dark border border-industrial-border rounded-xl p-4 transition hover:border-caterpillar/30 flex flex-col h-full">
 
               <!-- Row 1: Name + Status + Activity Icon -->
               <div class="flex items-start justify-between gap-2 mb-2">
@@ -295,7 +295,9 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                   {{ tenant.telefono }}
                 </button>
-                <span *ngIf="tenant.email" class="text-[10px] text-industrial-muted font-mono truncate">{{ tenant.email }}</span>
+                <span class="w-full text-[10px] font-mono truncate" [ngClass]="tenant.email ? 'text-industrial-muted' : 'text-industrial-muted/60 italic'">
+                  {{ tenant.email || 'Sin correo registrado' }}
+                </span>
                 <span *ngIf="isExpiringSoon(tenant)" class="text-[9px] bg-semantic-red/20 text-semantic-red px-1.5 py-0.5 rounded border border-semantic-red/30 animate-pulse">
                   ¡Vence en {{ getDaysLeft(tenant) }} días!
                 </span>
@@ -341,7 +343,7 @@ import { trigger, state, style, animate, transition } from '@angular/animations'
 
 
               <!-- Row 5: Vencimiento + Plan + Actions -->
-              <div class="flex flex-col gap-2 pt-3 border-t border-industrial-border/50">
+              <div class="mt-auto flex flex-col gap-2 pt-3 border-t border-industrial-border/50">
                 <!-- Vencimiento row -->
                 <div class="flex items-center justify-between bg-industrial-surface/40 rounded-lg px-3 py-2 border border-industrial-border/30">
                   <div>
