@@ -88,7 +88,9 @@ export async function getLoans(req: AuthenticatedRequest, res: Response, next: N
   if (isUsingMemoryStore()) {
     const loans = inMemoryStore.loans.filter(l => l.prestamistaId === prestamistaId);
     const loansWithBalance = loans.map(loan => {
-      const payments = inMemoryStore.payments.filter(p => p.loanId === loan.id);
+      const payments = inMemoryStore.payments
+        .filter(p => p.loanId === loan.id)
+        .sort((a, b) => new Date(b.fechaPago).getTime() - new Date(a.fechaPago).getTime());
       const isAlquiler = loan.modalidad === 'ALQUILER';
       
       let balancePendiente = 0;
@@ -135,7 +137,10 @@ export async function getLoans(req: AuthenticatedRequest, res: Response, next: N
   try {
     const loans = await prisma.loan.findMany({
       where: { prestamistaId },
-      include: { payments: true, client: { include: { documents: true } } }
+      include: {
+        payments: { orderBy: { fechaPago: 'desc' } },
+        client: { include: { documents: true } }
+      }
     });
 
     const loansWithBalance = loans.map(loan => {

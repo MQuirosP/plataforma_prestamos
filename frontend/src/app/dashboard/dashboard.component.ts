@@ -654,7 +654,7 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                   <div *ngIf="loan.payments.length === 0" class="text-[10px] text-industrial-muted text-center py-4">
                     No se han registrado abonos aún
                   </div>
-                  <div *ngFor="let pay of loan.payments" 
+                  <div *ngFor="let pay of getVisibleStatementPayments(loan.payments)" 
                        [class]="'text-xs flex justify-between gap-2 p-2 border rounded-lg ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'bg-amber-950/30 border-amber-500/30' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'bg-rose-950/30 border-rose-500/30' : 'bg-industrial-dark border-industrial-border')">
                     <div class="min-w-0 flex-1">
                       <span class="text-[9px] text-industrial-muted font-mono block whitespace-nowrap">{{ pay.numeroRecibo }}</span>
@@ -693,6 +693,19 @@ import { formatNextPaymentDate, getWeekdayInTimezone, getDateStringInTimezone, g
                       </div>
                       <span class="text-[8px] text-industrial-muted block" *ngIf="pay.notas">{{ pay.notas }}</span>
                     </div>
+                  </div>
+                </div>
+                <div *ngIf="(loan.payments?.length || 0) > 5" class="flex items-center justify-between pt-1 text-[10px] font-mono">
+                  <span class="text-industrial-muted">{{ getVisibleStatementPayments(loan.payments).length }} / {{ loan.payments.length }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button *ngIf="statementVisibleLimit() < (loan.payments?.length || 0)" type="button" (click)="statementVisibleLimit.set(statementVisibleLimit() + 10)"
+                            class="px-2 py-0.5 rounded bg-industrial-dark border border-industrial-border hover:border-caterpillar/50 text-caterpillar font-bold uppercase transition">
+                      Ver más
+                    </button>
+                    <button *ngIf="statementVisibleLimit() > 5" type="button" (click)="statementVisibleLimit.set(5)"
+                            class="px-2 py-0.5 rounded bg-industrial-dark border border-industrial-border hover:border-caterpillar/40 text-industrial-muted hover:text-white font-bold uppercase transition">
+                      Menos
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1210,6 +1223,16 @@ export class DashboardComponent implements OnInit {
   miCajaDetalle = signal<{ saldoEfectivo: number; saldoSinpe: number; saldoTransferencia: number }>({ saldoEfectivo: 0, saldoSinpe: 0, saldoTransferencia: 0 });
   misLiquidaciones = signal<any[]>([]);
   expandedLiquidacionId = signal<string | null>(null);
+  statementVisibleLimit = signal<number>(5);
+
+  getSortedPayments(payments: any[] | undefined): any[] {
+    if (!payments?.length) return [];
+    return [...payments].sort((a, b) => new Date(b.fechaPago).getTime() - new Date(a.fechaPago).getTime());
+  }
+
+  getVisibleStatementPayments(payments: any[] | undefined): any[] {
+    return this.getSortedPayments(payments).slice(0, this.statementVisibleLimit());
+  }
   selectedLoanForCondonar: Loan | null = null;
   condonarMonto: number | null = null;
   condonarMotivo: string = '';

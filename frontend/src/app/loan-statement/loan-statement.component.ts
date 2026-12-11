@@ -215,7 +215,7 @@ import { ShareService } from '../services/share.service';
               </div>
 
               <div *ngIf="loan.payments && loan.payments.length > 0" class="divide-y divide-industrial-border/60">
-                <div *ngFor="let pay of loan.payments" 
+                <div *ngFor="let pay of getVisiblePayments()" 
                      [class]="'p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition ' + (pay.tipoPago === PaymentTipo.CONDONACION_MORA ? 'bg-amber-950/30' : pay.tipoPago === PaymentTipo.PAGO_MORA ? 'bg-rose-950/30' : 'hover:bg-industrial-surface/80')">
                   
                   <div class="space-y-1 min-w-0 flex-1">
@@ -265,6 +265,26 @@ import { ShareService } from '../services/share.service';
                     </button>
                   </div>
 
+                </div>
+              </div>
+
+              <div *ngIf="getSortedPayments().length > 5" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-t border-industrial-border/60 bg-industrial-dark/50 text-[11px] font-mono">
+                <span class="text-industrial-muted">
+                  Mostrando {{ getVisiblePayments().length }} de {{ getSortedPayments().length }}
+                </span>
+                <div class="flex items-center gap-2">
+                  <button *ngIf="visibleLimit() < getSortedPayments().length" type="button" (click)="showMorePayments()"
+                          class="px-2.5 py-1 rounded-md bg-industrial-surface border border-industrial-border hover:border-caterpillar/50 text-caterpillar font-bold uppercase text-[10px] transition">
+                    Ver más (+{{ getSortedPayments().length - visibleLimit() > 10 ? 10 : getSortedPayments().length - visibleLimit() }})
+                  </button>
+                  <button *ngIf="visibleLimit() + 10 < getSortedPayments().length" type="button" (click)="showAllPayments()"
+                          class="px-2.5 py-1 rounded-md bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-industrial-muted hover:text-white font-bold uppercase text-[10px] transition">
+                    Ver todos
+                  </button>
+                  <button *ngIf="visibleLimit() > 5" type="button" (click)="resetVisiblePayments()"
+                          class="px-2.5 py-1 rounded-md bg-industrial-surface border border-industrial-border hover:border-caterpillar/40 text-industrial-muted hover:text-white font-bold uppercase text-[10px] transition">
+                    Mostrar menos
+                  </button>
                 </div>
               </div>
             </div>
@@ -365,7 +385,7 @@ import { ShareService } from '../services/share.service';
               <span class="text-industrial-muted font-mono text-[9px] uppercase font-bold tracking-widest block mb-3 text-center">Últimos Movimientos</span>
               
               <div class="space-y-2">
-                <div *ngFor="let pay of loan.payments | slice:0:5" class="flex justify-between items-center text-[10px] font-mono border-b border-industrial-surface pb-2">
+                <div *ngFor="let pay of getSortedPayments() | slice:0:5" class="flex justify-between items-center text-[10px] font-mono border-b border-industrial-surface pb-2">
                   <div class="flex flex-col">
                     <span class="text-white">{{ pay.fechaPago | date:'dd/MM/yyyy' }}</span>
                     <span class="text-industrial-muted text-[8px] uppercase">
@@ -503,7 +523,29 @@ import { ShareService } from '../services/share.service';
 export class LoanStatementComponent {
   viewingReceipt: any = null;
   previewComprobanteUrl = signal<string | null>(null);
+  visibleLimit = signal<number>(5);
   isExporting = false;
+
+  getSortedPayments(): any[] {
+    const list = this.loan?.payments || [];
+    return [...list].sort((a, b) => new Date(b.fechaPago).getTime() - new Date(a.fechaPago).getTime());
+  }
+
+  getVisiblePayments(): any[] {
+    return this.getSortedPayments().slice(0, this.visibleLimit());
+  }
+
+  showMorePayments() {
+    this.visibleLimit.update(v => v + 10);
+  }
+
+  showAllPayments() {
+    this.visibleLimit.set(this.getSortedPayments().length);
+  }
+
+  resetVisiblePayments() {
+    this.visibleLimit.set(5);
+  }
 
   viewReceipt(pay: any) {
     this.viewingReceipt = pay;

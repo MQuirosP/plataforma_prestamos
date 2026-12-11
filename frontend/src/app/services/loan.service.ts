@@ -549,7 +549,7 @@ export class LoanService {
       this.loans.update(currentLoans => {
         return currentLoans.map(loan => {
           if (loan.id === loanId) {
-            const updatedPayments = [...loan.payments, newPayment];
+            const updatedPayments = [newPayment, ...loan.payments];
             const isAlquiler = loan.modalidad === 'ALQUILER';
             
             let balancePendiente = 0;
